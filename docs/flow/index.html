@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>달모아 페이지 흐름도</title>
-<meta name="claude:search" content="달모아 웹의 페이지 흐름도. 올해 그리기, 전체와 월별 입력, 한눈에 보기, 꾸미기, 완성으로 이어지는 단계를 실제 휴대폰 화면과 화살표로 보여준다. 크랜베리 레드 바탕의 사용자 여정, 화면 흐름, 와이어프레임 문서.">
+<meta name="claude:search" content="달모아 웹의 페이지 흐름도. 올해 그리기, 전체와 월별 입력, 한눈에 보기, 프레임 고르기, 완성으로 이어지는 단계를 실제 휴대폰 화면과 화살표로 보여준다. 크랜베리 레드 바탕의 사용자 여정, 화면 흐름, 와이어프레임 문서.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1d1315);--ink:light-dark(#24171a,#f7eef0);--soft:light-dark(#5c4c50,#c9b8bc);--line:light-dark(#d5dfe3,#4a3a3e);--acc:light-dark(#8e0a1e,#ff9aa8);--grn:light-dark(#2e6f40,#8fd0a1)}
@@ -24,7 +24,7 @@ h1,h2,h3,p,ul{margin:0}h1{font-size:clamp(32px,4.4vw,46px);line-height:1.12;lett
 .diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 48px;margin-top:22px}.diff>div{border-top:2px solid var(--ink);padding-top:12px}.diff p{margin-top:4px}.diff strong{color:var(--acc)}
 @media(max-width:680px){.diff{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="band"><div class="in"><h1>달모아 페이지 흐름도</h1><p class="lead" style="margin-top:12px">올해 그리기를 누르고, 전체와 월별을 입력한 뒤, 한눈에 보고 꾸며서 완성합니다. 모두 지금 웹에서 동작하는 실제 화면입니다.</p></div></header>
+<header class="band"><div class="in"><h1>달모아 페이지 흐름도</h1><p class="lead" style="margin-top:12px">올해 그리기를 누르고, 전체와 월별을 입력한 뒤, 한눈에 보고 프레임을 골라 완성합니다. 모두 지금 웹에서 동작하는 실제 화면입니다.</p></div></header>
 <section class="band new"><div class="in"><h2>들어가서 입력하기</h2><p class="lead">전체와 월별은 어느 쪽을 먼저 해도 됩니다. 입력한 내용은 미리보기에 바로 나타납니다.</p><p class="hint">옆으로 밀면 다음 단계가 보입니다.</p><div class="scroll" tabindex="0" role="region" aria-label="입력 단계"><div class="flow" id="f1"></div></div></div></section>
 <section class="band now"><div class="in"><h2>확인하고 완성하기</h2><p class="lead">12월까지 마치면 한눈에 보기로 이어집니다. 미리보기 화면의 '한눈에 보기' 버튼으로도 갈 수 있습니다.</p><div class="scroll" tabindex="0" role="region" aria-label="완성 단계"><div class="flow short" id="f2"></div></div></div></section>
 <section class="band"><div class="in"><h2>돌아가서 고치는 길</h2><div class="diff">
@@ -39,5 +39,5 @@ const S=(n,t,d)=>`<div class="step"><img src="${n}.jpg" width="585" height="1170
 document.getElementById('f1').innerHTML=[S(1,'1. 시작','버튼 하나만 있습니다.'),arrow('올해<br>그리기'),S(2,'2. 전체 / 월별','두 버튼과 미리보기가 있습니다.'),arrow('전체'),
 S(3,'2-1. 전체','연도, 한 해 키워드, 한 해 문구를 정합니다. 완료하면 2번으로 돌아갑니다.'),arrow('2번에서<br>월별'),
 `<div class="loop"><b>1월~12월 반복</b><div>${S(4,'2-2. 월별','그 달 사진을 고르거나 건너뜁니다.')}${arrow('사진<br>선택')}${S(5,'2-2. 고른 뒤','키워드를 적고 다음 달로 갑니다.')}</div></div>`].join('');
-document.getElementById('f2').innerHTML=[S(6,'3. 한눈에 보기','고른 달과 문구를 확인합니다.'),arrow('꾸미기'),S(7,'4. 꾸미기','모양, 비율, 사진 위치를 정합니다.'),arrow('완성하기'),S(8,'5. 완성','내려받거나 공유합니다.')].join('');
+document.getElementById('f2').innerHTML=[S(6,'3. 한눈에 보기','고른 달과 문구를 확인합니다.'),arrow('프레임<br>고르기'),S(7,'4. 프레임 고르기','프레임, 비율, 사진 위치를 정합니다.'),arrow('완성하기'),S(8,'5. 완성','내려받거나 공유합니다.')].join('');
 }</script></body></html>

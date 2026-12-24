@@ -211,7 +211,7 @@
   $('overviewBack').onclick = () => go('hub');
   $('toDesign').onclick = () => go('design');
 
-  // ---------- 꾸미기 ----------
+  // ---------- 프레임 고르기 ----------
   const repaint = () => {
     cells = paint($('canvas'), filled());
     $('canvas').setAttribute('aria-label', `${state.year}년 콜라주 미리보기, 사진 ${filled().length}장`);
@@ -287,7 +287,7 @@
     paint(c, filled());
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.95));
     if (view !== mine) return;
-    if (!blob) { $('saveMsg').textContent = '이미지를 만들지 못했어요. 꾸미기로 돌아갔다가 다시 와 주세요.'; return; }
+    if (!blob) { $('saveMsg').textContent = '이미지를 만들지 못했어요. 이전으로 돌아갔다가 다시 와 주세요.'; return; }
     const name = `dalmoa-${state.year}.jpg`;
     result = { blob, name, url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/jpeg' }) };
     $('resultImg').src = result.url;

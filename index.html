@@ -58,14 +58,14 @@
     <p id="count"></p>
     <button id="summary" type="button"><b id="sumTitle"></b><span id="sumPhrase"></span></button>
     <div id="grid"></div>
-    <nav class="bar"><button id="overviewBack" type="button">더 입력하기</button><button id="toDesign" type="button" class="main">꾸미기</button></nav>
+    <nav class="bar"><button id="overviewBack" type="button">더 입력하기</button><button id="toDesign" type="button" class="main">프레임 고르기</button></nav>
   </section>
 
   <section id="design" hidden>
     <div class="preview"><canvas id="canvas" class="sheet" role="img"></canvas></div>
     <div class="controls">
-      <h1>꾸미기</h1>
-      <fieldset><legend>모양</legend><div class="seg">
+      <h1 class="sr">프레임 고르기</h1>
+      <fieldset><legend class="sr">프레임</legend><div class="seg">
         <label><input type="radio" name="style" value="full" checked><span>꽉 찬 사진</span></label>
         <label><input type="radio" name="style" value="frame"><span>여백 액자</span></label>
       </div></fieldset>
@@ -75,16 +75,16 @@
       </div></fieldset>
       <div><h2>사진 위치</h2><p class="fine">사진을 누르면 위치와 크기를 맞출 수 있어요.</p><div id="thumbs"></div></div>
     </div>
-    <nav class="bar"><button id="designBack" type="button">한눈에 보기</button><button id="toDone" type="button" class="main">완성하기</button></nav>
+    <nav class="bar"><button id="designBack" type="button">이전으로</button><button id="toDone" type="button" class="main">완성하기</button></nav>
   </section>
 
   <section id="done" class="narrow" hidden>
     <h1>완성했어요</h1>
     <img id="resultImg" class="sheet" alt="완성된 콜라주">
-    <p class="fine mid">휴대폰에서는 이미지를 길게 눌러 저장할 수도 있어요.</p>
+    <p class="fine mid">사진 앱(갤러리)에 바로 넣으려면 이미지를 길게 눌러 저장하세요.</p>
     <p id="saveMsg" class="mid" role="status"></p>
     <button id="share" type="button" hidden>공유하기</button>
-    <nav class="bar"><button id="doneBack" type="button">꾸미기로</button><button id="download" type="button" class="main">내려받기</button></nav>
+    <nav class="bar"><button id="doneBack" type="button">이전으로</button><button id="download" type="button" class="main">내려받기</button></nav>
   </section>
 </main>
 
