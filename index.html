@@ -13,43 +13,58 @@
 <body>
 <header class="top">
   <strong>달모아</strong>
-  <button id="reset" type="button" class="link">처음부터 다시</button>
+  <button id="reset" type="button" class="link" hidden>처음부터 다시</button>
 </header>
-<p id="status" role="status" hidden></p>
 
 <main>
-  <section id="intro">
-    <div>
-      <h1>열두 달을 모아 올해를 <span class="nb">한 장으로</span></h1>
-      <p>월마다 한 장씩, 올해를 보여주는 사진을 골라 보세요. 찍은 날짜를 읽어 월별로 알아서 놓아 드려요.</p>
-      <button id="start" type="button" class="main">사진 고르기</button>
-      <p class="fine">사진은 내 기기 안에서만 처리되고 어디에도 전송되거나 보관되지 않아요. 비어 있는 달이 있어도 괜찮아요.</p>
-    </div>
-    <img src="img/sample.jpg" width="720" height="1280" alt="2026년 열한 달의 그림을 모은 콜라주 예시">
+  <section id="start">
+    <h1 class="sr">달모아, 열두 달을 모아 올해를 한 장으로</h1>
+    <button type="button">올해 그리기</button>
   </section>
 
-  <section id="photos" hidden>
-    <div class="head">
-      <div><h1>월별 사진</h1><p id="count"></p></div>
-      <div class="tools">
-        <label for="year">연도</label><select id="year"></select>
-        <button id="more" type="button">사진 더 넣기</button>
-      </div>
+  <section id="hub" hidden>
+    <h1 class="sr">올해 그리기</h1>
+    <div class="two">
+      <button id="toYear" type="button"><b>전체</b><span id="yearState"></span></button>
+      <button id="toMonth" type="button"><b>월별</b><span id="monthState"></span></button>
     </div>
+    <h2>미리보기</h2>
+    <canvas id="hubCanvas" class="sheet" role="img"></canvas>
+    <p class="fine mid">달을 누르면 그 달로 가요. 사진은 내 기기 안에서만 처리돼요.</p>
+    <nav class="bar"><button id="toOverview" type="button" class="main">한눈에 보기</button></nav>
+  </section>
+
+  <section id="year" class="narrow" hidden>
+    <h1>전체</h1>
+    <p class="fine">모두 선택이에요. 적은 것만 콜라주에 들어가요.</p>
+    <div class="field"><label for="yearSel">연도</label><select id="yearSel"></select></div>
+    <div class="field"><label for="keyword">한 해 키워드</label><input id="keyword" type="text" maxlength="12" placeholder="예: 단단해진 해" autocomplete="off"></div>
+    <div class="field"><label for="phrase">한 해 문구</label><textarea id="phrase" rows="3" maxlength="40" placeholder="예: 느렸지만 멈추지 않았다"></textarea></div>
+    <nav class="bar"><button id="yearDone" type="button" class="main">완료</button></nav>
+  </section>
+
+  <section id="month" class="narrow" hidden>
+    <div id="progress" aria-hidden="true"></div>
+    <div class="mhead"><h1 id="monthTitle"></h1><span id="monthCount"></span><button id="toHub" type="button" class="link">나가기</button></div>
+    <button id="pick" type="button"><em aria-hidden="true">+</em><span id="pickText"></span></button>
+    <div id="picked" hidden><img id="pickedImg" alt=""><div><button id="change" type="button">사진 바꾸기</button><button id="removePhoto" type="button">빼기</button></div></div>
+    <p id="monthNote" role="status"></p>
+    <div class="field"><label id="monthKwLabel" for="monthKw"></label><input id="monthKw" type="text" maxlength="8" placeholder="예: 새 출발" autocomplete="off"></div>
+    <nav class="bar"><button id="monthPrev" type="button">이전 달</button><button id="monthNext" type="button"></button></nav>
+  </section>
+
+  <section id="overview" hidden>
+    <h1>한눈에 보기</h1>
+    <p id="count"></p>
+    <button id="summary" type="button"><b id="sumTitle"></b><span id="sumPhrase"></span></button>
     <div id="grid"></div>
-    <section id="loose" hidden>
-      <h2>월 미정</h2>
-      <p>찍은 날짜를 알 수 없거나 다른 해에 찍은 사진이에요. 눌러서 월을 정해 주세요. 그대로 두면 콜라주에 들어가지 않아요.</p>
-      <div id="looseList"></div>
-    </section>
+    <nav class="bar"><button id="overviewBack" type="button">더 입력하기</button><button id="toDesign" type="button" class="main">꾸미기</button></nav>
   </section>
 
   <section id="design" hidden>
-    <div class="preview">
-      <canvas id="canvas" role="img"></canvas>
-      <p>사진을 누르면 위치와 크기를 맞출 수 있어요.</p>
-    </div>
-    <form autocomplete="off">
+    <div class="preview"><canvas id="canvas" class="sheet" role="img"></canvas></div>
+    <div class="controls">
+      <h1>꾸미기</h1>
       <fieldset><legend>모양</legend><div class="seg">
         <label><input type="radio" name="style" value="full" checked><span>꽉 찬 사진</span></label>
         <label><input type="radio" name="style" value="frame"><span>여백 액자</span></label>
@@ -58,34 +73,22 @@
         <label><input type="radio" name="ratio" value="9:16" checked><span>9:16 스토리</span></label>
         <label><input type="radio" name="ratio" value="4:5"><span>4:5 피드</span></label>
       </div></fieldset>
-      <p class="fine">아래 문구는 모두 선택이에요. 적은 것만 들어가요.</p>
-      <div class="field"><label for="keyword">한 해 키워드</label><input id="keyword" type="text" maxlength="12" placeholder="예: 단단해진 해"></div>
-      <div class="field"><label for="phrase">한 해 문구</label><textarea id="phrase" rows="2" maxlength="40" placeholder="예: 느렸지만 멈추지 않았다"></textarea></div>
-      <fieldset><legend>월별 키워드</legend><ul id="keywords"></ul></fieldset>
-    </form>
+      <div><h2>사진 위치</h2><p class="fine">사진을 누르면 위치와 크기를 맞출 수 있어요.</p><div id="thumbs"></div></div>
+    </div>
+    <nav class="bar"><button id="designBack" type="button">한눈에 보기</button><button id="toDone" type="button" class="main">완성하기</button></nav>
+  </section>
+
+  <section id="done" class="narrow" hidden>
+    <h1>완성했어요</h1>
+    <img id="resultImg" class="sheet" alt="완성된 콜라주">
+    <p class="fine mid">휴대폰에서는 이미지를 길게 눌러 저장할 수도 있어요.</p>
+    <p id="saveMsg" class="mid" role="status"></p>
+    <button id="share" type="button" hidden>공유하기</button>
+    <nav class="bar"><button id="doneBack" type="button">꾸미기로</button><button id="download" type="button" class="main">내려받기</button></nav>
   </section>
 </main>
 
-<nav id="bar" hidden>
-  <button id="prev" type="button" hidden>사진 고치기</button>
-  <button id="next" type="button" class="main">콜라주 만들기</button>
-  <button id="save" type="button" class="main" hidden>이미지 저장</button>
-</nav>
-
-<input id="files" type="file" accept="image/*" multiple hidden>
 <input id="file" type="file" accept="image/*" hidden>
-
-<dialog id="photoDlg" aria-labelledby="photoTitle">
-  <div class="dhead"><h2 id="photoTitle"></h2><button type="button" data-close>닫기</button></div>
-  <img id="photoBig" alt="선택한 사진">
-  <div id="cands"><h3>이 달의 후보</h3><div id="candList"></div></div>
-  <div id="moveBox"><h3 id="moveTitle"></h3><p id="moveHint" class="fine"></p><div id="moveList"></div></div>
-  <div class="acts">
-    <button id="addHere" type="button">새 사진 넣기</button>
-    <button id="clear" type="button">이 달 빼기</button>
-    <button id="remove" type="button" class="warn">사진 지우기</button>
-  </div>
-</dialog>
 
 <dialog id="cropDlg" aria-labelledby="cropTitle">
   <div class="dhead"><h2 id="cropTitle"></h2><button type="button" data-close>완료</button></div>
@@ -94,17 +97,6 @@
   <label for="zoom">크기</label>
   <input id="zoom" type="range" min="1" max="3" step="0.02" value="1">
   <button id="cropReset" type="button">처음 위치로</button>
-</dialog>
-
-<dialog id="saveDlg" aria-labelledby="saveTitle">
-  <div class="dhead"><h2 id="saveTitle">완성했어요</h2><button type="button" data-close>닫기</button></div>
-  <img id="resultImg" alt="완성된 콜라주">
-  <p class="fine">휴대폰에서는 이미지를 길게 눌러 저장할 수도 있어요.</p>
-  <p id="saveMsg" role="status"></p>
-  <div class="acts">
-    <button id="download" type="button" class="main">내려받기</button>
-    <button id="share" type="button">공유하기</button>
-  </div>
 </dialog>
 
 <dialog id="resetDlg" aria-labelledby="resetTitle">
