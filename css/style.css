@@ -1,25 +1,12 @@
 @font-face{font-family:Pretendard;font-weight:500;font-display:swap;src:url(../vendor/Pretendard-Medium.subset.woff2) format("woff2")}
 @font-face{font-family:Pretendard;font-weight:800;font-display:swap;src:url(../vendor/Pretendard-ExtraBold.subset.woff2) format("woff2")}
+/* 크랜베리 레드 #8e0a1e, 포레스트 그린 #2e6f40, 아이시 블루 #add8e6, 화이트 */
 :root{color-scheme:light;
-  --paper:#fff;--ink:#1b1911;--soft:#5d584a;--hint:#7d7767;--line:#d8d3c4;
-  --hero:#ffd53d;--hero-ink:#1b1911;--hero-btn:#1b1911;--hero-btn-ink:#ffd53d;--hero-shadow:#d9ab00;
-  --btn:#1b1911;--btn-ink:#ffd53d;--edge:#1b1911;--sel:#ffd53d;--sel-ink:#1b1911;
-  --empty:#fffbe8;--empty-line:#b9a24a;--note:#1b1911;--note-ink:#fff;--warn:#c12a18;--focus:#d6321f;
-  --full-bg:#1b1911;--full-ink:#fff;--frame-bg:#fff;--frame-ink:#1b1911;--frame-title:#1b1911}
-/* 색상 후보 1: 크랜베리 레드, 포레스트 그린, 아이시 블루, 화이트 */
-[data-palette=holiday]{
   --paper:#fff;--ink:#24171a;--soft:#5c4c50;--hint:#75676a;--line:#d5dfe3;
   --hero:#8e0a1e;--hero-ink:#fff;--hero-btn:#add8e6;--hero-btn-ink:#24171a;--hero-shadow:#2e6f40;
   --btn:#2e6f40;--btn-ink:#fff;--edge:#2e6f40;--sel:#add8e6;--sel-ink:#24171a;
   --empty:#eef7fa;--empty-line:#5b9bb0;--note:#2e6f40;--note-ink:#fff;--warn:#8e0a1e;--focus:#8e0a1e;
   --full-bg:#8e0a1e;--full-ink:#fff;--frame-bg:#fff;--frame-ink:#24171a;--frame-title:#8e0a1e}
-/* 색상 후보 2: 차콜 블랙, 쿨 그레이, 아이보리, 블루 그레이 */
-[data-palette=ink]{
-  --paper:#fff;--ink:#4a4a4a;--soft:#5b6875;--hint:#6b7075;--line:#cbcbcb;
-  --hero:#ffffe3;--hero-ink:#4a4a4a;--hero-btn:#4a4a4a;--hero-btn-ink:#ffffe3;--hero-shadow:#6d8196;
-  --btn:#4a4a4a;--btn-ink:#ffffe3;--edge:#6d8196;--sel:#cbcbcb;--sel-ink:#4a4a4a;
-  --empty:#f3f3f3;--empty-line:#6d8196;--note:#4a4a4a;--note-ink:#ffffe3;--warn:#8c3b32;--focus:#6d8196;
-  --full-bg:#4a4a4a;--full-ink:#ffffe3;--frame-bg:#ffffe3;--frame-ink:#4a4a4a;--frame-title:#4a4a4a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}.nb{white-space:nowrap}
 html{scroll-padding-bottom:110px}
