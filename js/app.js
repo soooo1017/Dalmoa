@@ -4,6 +4,7 @@
   const VIEWS = ['start', 'hub', 'year', 'month', 'overview', 'design', 'done'];
   const newState = () => ({
     year: Core.defaultYear(new Date()), keyword: '', phrase: '', style: 'full', ratio: '9:16',
+    show: { keyword: true, phrase: true, months: true }, // 입력했어도 이미지에서 뺄 수 있다
     months: Array.from({ length: 12 }, () => ({ photo: null, keyword: '', skipped: false })),
   });
   let state = newState();
@@ -48,9 +49,10 @@
     const { photo: p, keyword } = state.months[i];
     return { month: i, img: p && p.img, w: p && p.w, h: p && p.h, crop: p && p.crop, keyword: keyword.trim() };
   };
-  const paint = (canvas, months) => Draw.render(canvas, {
+  const paint = (canvas, months, show) => Draw.render(canvas, {
     year: state.year, style: state.style, ratio: state.ratio,
-    keyword: state.keyword.trim(), phrase: state.phrase.trim(), items: months.map(item),
+    keyword: show.keyword ? state.keyword.trim() : '', phrase: show.phrase ? state.phrase.trim() : '',
+    items: months.map((i) => (show.months ? item(i) : { ...item(i), keyword: '' })),
   });
   const cellAt = (canvas, e) => {
     const r = canvas.getBoundingClientRect();
@@ -75,7 +77,7 @@
     $('toOverview').disabled = !n;
     // 건너뛴 달은 빼고, 아직 고르지 않은 달은 빈 칸으로 보여준다
     const list = state.months.flatMap((m, i) => (m.photo || !m.skipped ? [i] : []));
-    cells = paint($('hubCanvas'), list);
+    cells = paint($('hubCanvas'), list, { keyword: true, phrase: true, months: true });
     $('hubCanvas').setAttribute('aria-label', `${state.year}년 미리보기, 사진 ${n}장`);
   };
   $('toYear').onclick = () => go('year');
@@ -94,12 +96,13 @@
   $('keyword').oninput = () => { state.keyword = $('keyword').value; };
   $('phrase').oninput = () => { state.phrase = $('phrase').value.replace(/\n/g, ' '); };
   $('yearDone').onclick = () => go(view.back);
+  $('yearBack').onclick = () => go(view.back);
 
   // ---------- 월별 ----------
   const renderMonth = () => {
     const i = view.month;
     const m = state.months[i];
-    const single = view.back === 'overview';
+    const fromOverview = view.back === 'overview';
     $('progress').replaceChildren(...state.months.map((x, k) => make('i', { className: k === i ? 'now' : x.photo ? 'on' : '' })));
     $('monthTitle').textContent = `${i + 1}월`;
     $('monthCount').textContent = `${i + 1} / 12`;
@@ -111,21 +114,21 @@
     $('monthNote').textContent = m.photo ? Core.dateNote(m.photo.date, state.year, i) : '';
     $('monthKwLabel').textContent = `${i + 1}월 키워드 (선택)`;
     $('monthKw').value = m.keyword;
-    $('monthPrev').hidden = single || i === 0;
-    $('monthNext').textContent = single ? '완료' : `${m.photo ? '' : '건너뛰고 '}${i === 11 ? '한눈에 보기' : `${i + 2}월로`}`;
+    $('monthPrev').disabled = i === 0;
+    $('toHub').textContent = fromOverview ? '한눈에 보기' : '메인으로';
+    $('monthNext').textContent = i === 11 && !fromOverview ? '한눈에 보기' : m.photo || i === 11 ? '다음 달' : '건너뛰기';
     $('monthNext').className = m.photo ? 'main' : '';
-    $('monthNext').disabled = !single && i === 11 && !filled().length;
+    $('monthNext').disabled = i === 11 && (fromOverview || !filled().length);
   };
   $('monthKw').oninput = () => { state.months[view.month].keyword = $('monthKw').value; };
-  $('monthPrev').onclick = () => go('month', { month: view.month - 1 });
+  $('monthPrev').onclick = () => go('month', { month: view.month - 1, back: view.back });
   $('monthNext').onclick = () => {
     const i = view.month;
     state.months[i].skipped = !state.months[i].photo;
-    if (view.back === 'overview') go(filled().length ? 'overview' : 'hub');
-    else if (i < 11) go('month', { month: i + 1 });
+    if (i < 11) go('month', { month: i + 1, back: view.back });
     else go('overview');
   };
-  $('toHub').onclick = () => go(view.back);
+  $('toHub').onclick = () => go(filled().length ? view.back : 'hub');
 
   const loadImage = (url) => new Promise((ok, no) => {
     const img = new Image();
@@ -213,11 +216,20 @@
 
   // ---------- 프레임 고르기 ----------
   const repaint = () => {
-    cells = paint($('canvas'), filled());
+    cells = paint($('canvas'), filled(), state.show);
     $('canvas').setAttribute('aria-label', `${state.year}년 콜라주 미리보기, 사진 ${filled().length}장`);
   };
   const renderDesign = () => {
     for (const name of ['style', 'ratio']) document.querySelector(`input[name=${name}][value="${state[name]}"]`).checked = true;
+    const words = {
+      keyword: state.keyword.trim(), phrase: state.phrase.trim(),
+      months: filled().map((i) => state.months[i].keyword.trim()).filter(Boolean).join(', '),
+    };
+    for (const k of Object.keys(words)) {
+      $(`${k}Val`).textContent = words[k] || '입력하지 않았어요';
+      $(`${k}On`).disabled = !words[k];
+      $(`${k}On`).checked = Boolean(words[k]) && state.show[k];
+    }
     repaint();
     $('thumbs').replaceChildren(...filled().map((i) => {
       const btn = make('button', { type: 'button' }, make('img', { src: state.months[i].photo.url, alt: '' }), make('span', { textContent: `${i + 1}월` }));
@@ -229,6 +241,7 @@
   for (const name of ['style', 'ratio']) {
     document.querySelectorAll(`input[name=${name}]`).forEach((r) => { r.onchange = () => { state[name] = r.value; repaint(); }; });
   }
+  for (const k of ['keyword', 'phrase', 'months']) $(`${k}On`).onchange = (e) => { state.show[k] = e.target.checked; repaint(); };
   $('designBack').onclick = () => go('overview');
   $('toDone').onclick = () => go('done');
 
@@ -287,7 +300,7 @@
     $('download').disabled = true;
     $('share').hidden = true;
     const c = make('canvas');
-    paint(c, filled());
+    paint(c, filled(), state.show);
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.95));
     if (view !== mine) return;
     if (!blob) { $('saveMsg').textContent = '이미지를 만들지 못했어요. 이전으로 돌아갔다가 다시 와 주세요.'; return; }

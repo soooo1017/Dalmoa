@@ -40,17 +40,17 @@
     <div class="field"><label for="yearSel">연도</label><select id="yearSel"></select></div>
     <div class="field"><label for="keyword">한 해 키워드</label><input id="keyword" type="text" maxlength="12" placeholder="예: 단단해진 해" autocomplete="off"></div>
     <div class="field"><label for="phrase">한 해 문구</label><textarea id="phrase" rows="3" maxlength="40" placeholder="예: 느렸지만 멈추지 않았다"></textarea></div>
-    <nav class="bar"><button id="yearDone" type="button" class="main">완료</button></nav>
+    <nav class="bar"><button id="yearBack" type="button">이전으로</button><button id="yearDone" type="button" class="main">완료</button></nav>
   </section>
 
   <section id="month" class="narrow" hidden>
     <div id="progress" aria-hidden="true"></div>
-    <div class="mhead"><h1 id="monthTitle"></h1><span id="monthCount"></span><button id="toHub" type="button" class="link">나가기</button></div>
+    <div class="mhead"><h1 id="monthTitle"></h1><span id="monthCount"></span></div>
     <button id="pick" type="button"><em aria-hidden="true">+</em><span id="pickText"></span></button>
     <div id="picked" hidden><img id="pickedImg" alt=""><div><button id="change" type="button">사진 바꾸기</button><button id="removePhoto" type="button">빼기</button></div></div>
     <p id="monthNote" role="status"></p>
     <div class="field"><label id="monthKwLabel" for="monthKw"></label><input id="monthKw" type="text" maxlength="8" placeholder="예: 새 출발" autocomplete="off"></div>
-    <nav class="bar"><button id="monthPrev" type="button">이전 달</button><button id="monthNext" type="button"></button></nav>
+    <nav class="bar"><button id="monthPrev" type="button">이전 달</button><button id="toHub" type="button"></button><button id="monthNext" type="button"></button></nav>
   </section>
 
   <section id="overview" hidden>
@@ -73,6 +73,11 @@
         <label><input type="radio" name="ratio" value="9:16" checked><span>9:16 스토리</span></label>
         <label><input type="radio" name="ratio" value="4:5"><span>4:5 피드</span></label>
       </div></fieldset>
+      <fieldset><legend>넣을 문구</legend>
+        <label class="switch"><span><b>한 해 키워드</b><small id="keywordVal"></small></span><input id="keywordOn" type="checkbox" role="switch" checked></label>
+        <label class="switch"><span><b>한 해 문구</b><small id="phraseVal"></small></span><input id="phraseOn" type="checkbox" role="switch" checked></label>
+        <label class="switch"><span><b>월별 키워드</b><small id="monthsVal"></small></span><input id="monthsOn" type="checkbox" role="switch" checked></label>
+      </fieldset>
       <div><h2>사진 위치</h2><p class="fine">사진을 누르면 위치와 크기를 맞출 수 있어요.</p><div id="thumbs"></div></div>
     </div>
     <nav class="bar"><button id="designBack" type="button">이전으로</button><button id="toDone" type="button" class="main">완성하기</button></nav>

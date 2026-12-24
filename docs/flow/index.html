@@ -29,7 +29,7 @@ h1,h2,h3,p,ul{margin:0}h1{font-size:clamp(32px,4.4vw,46px);line-height:1.12;lett
 <section class="band now"><div class="in"><h2>확인하고 완성하기</h2><p class="lead">12월까지 마치면 한눈에 보기로 이어집니다. 미리보기 화면의 '한눈에 보기' 버튼으로도 갈 수 있습니다.</p><div class="scroll" tabindex="0" role="region" aria-label="완성 단계"><div class="flow short" id="f2"></div></div></div></section>
 <section class="band"><div class="in"><h2>돌아가서 고치는 길</h2><div class="diff">
 <div><h3>미리보기에서 달 누르기</h3><p>누른 달의 월별 화면으로 바로 갑니다.</p></div>
-<div><h3>한눈에 보기에서 누르기</h3><p>달이나 한 해 키워드를 눌러 고치고 '완료'를 누르면 한눈에 보기로 돌아옵니다.</p></div>
+<div><h3>한눈에 보기에서 누르기</h3><p>달이나 한 해 키워드를 눌러 고친 뒤 바로 한눈에 보기로 돌아올 수 있습니다.</p></div>
 <div><h3>사진이 없는 달</h3><p>건너뛰면 콜라주에서 빠지고, 나머지 달로 빈칸 없이 채웁니다.</p></div>
 <div><h3>휴대폰의 뒤로 가기</h3><p>한 단계씩 이전 화면으로 돌아갑니다. 입력한 내용은 그대로 남습니다.</p></div>
 </div></div></section>
@@ -38,6 +38,6 @@ const arrow=(t)=>`<div class="go">${t}<svg viewBox="0 0 56 14" aria-hidden="true
 const S=(n,t,d)=>`<div class="step"><img src="${n}.jpg" width="585" height="1170" alt="${t} 화면"><h3>${t}</h3><p>${d}</p></div>`;
 document.getElementById('f1').innerHTML=[S(1,'1. 시작','버튼 하나만 있습니다.'),arrow('올해<br>그리기'),S(2,'2. 전체 / 월별','두 버튼과 미리보기가 있습니다.'),arrow('전체'),
 S(3,'2-1. 전체','연도, 한 해 키워드, 한 해 문구를 정합니다. 완료하면 2번으로 돌아갑니다.'),arrow('2번에서<br>월별'),
-`<div class="loop"><b>1월~12월 반복</b><div>${S(4,'2-2. 월별','그 달 사진을 고르거나 건너뜁니다.')}${arrow('사진<br>선택')}${S(5,'2-2. 고른 뒤','키워드를 적고 다음 달로 갑니다.')}</div></div>`].join('');
-document.getElementById('f2').innerHTML=[S(6,'3. 한눈에 보기','고른 달과 문구를 확인합니다.'),arrow('프레임<br>고르기'),S(7,'4. 프레임 고르기','프레임, 비율, 사진 위치를 정합니다.'),arrow('완성하기'),S(8,'5. 완성','내려받거나 공유합니다.')].join('');
+`<div class="loop"><b>1월~12월 반복</b><div>${S(4,'2-2. 월별','그 달 사진을 고르거나 건너뜁니다.')}${arrow('사진<br>선택')}${S(5,'2-2. 고른 뒤','키워드를 적고 다음 달로 갑니다. 이전 달이나 메인으로도 갈 수 있습니다.')}</div></div>`].join('');
+document.getElementById('f2').innerHTML=[S(6,'3. 한눈에 보기','고른 달과 문구를 확인합니다.'),arrow('프레임<br>고르기'),S(7,'4. 프레임 고르기','프레임과 비율을 고르고, 넣을 문구를 켜고 끕니다.'),arrow('완성하기'),S(8,'5. 완성','내려받거나 공유합니다.')].join('');
 }</script></body></html>
