@@ -3,8 +3,8 @@
   const W = 1080;
   const HEIGHT = { '9:16': 1920, '4:5': 1350 };
   const THEME = {
-    full: { bg: '#1b1911', ink: '#ffffff', margin: 0, gap: 6 },
-    frame: { bg: '#ffffff', ink: '#1b1911', margin: 54, gap: 26 },
+    full: { margin: 0, gap: 6 },
+    frame: { margin: 54, gap: 26 },
   };
   const font = (weight, size) => `${weight} ${size}px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
 
@@ -64,7 +64,10 @@
   // data: { year, style, ratio, keyword, phrase, items: [{ month, img, w, h, crop, keyword }] }
   const render = (canvas, data) => {
     const H = HEIGHT[data.ratio];
-    const t = THEME[data.style];
+    // 색은 css/style.css의 변수에서 가져온다
+    const css = getComputedStyle(document.documentElement);
+    const color = (name) => css.getPropertyValue(`--${data.style}-${name}`).trim();
+    const t = { ...THEME[data.style], bg: color('bg'), ink: color('ink'), title: color('title') || color('ink') };
     const tall = H > 1500;
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
@@ -76,7 +79,7 @@
     const yearSize = tall ? 104 : 80;
     const keySize = tall ? 54 : 44;
     const top = pad * 2 + yearSize * 0.8 + (data.keyword ? keySize * 1.45 : 0);
-    ctx.fillStyle = t.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = t.title; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.font = font(800, yearSize);
     ctx.fillText(String(data.year), W / 2, pad + yearSize * 0.77);
     if (data.keyword) {
@@ -84,6 +87,7 @@
       ctx.fillText(data.keyword, W / 2, pad + yearSize * 0.8 + keySize * 1.25);
     }
 
+    ctx.fillStyle = t.ink;
     let bottom = t.margin;
     if (data.phrase) {
       let size = tall ? 48 : 42;
