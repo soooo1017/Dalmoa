@@ -276,6 +276,9 @@
 
   // ---------- 완성 ----------
   let result = null;
+  // 아이폰은 내려받으면 파일 앱에 들어가므로, 사진 앱에 넣을 수 있는 공유 창을 연다. 아이패드는 Mac으로 표시된다
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let viaShare = false;
   const renderDone = async () => {
     const mine = view;
     if (result) { URL.revokeObjectURL(result.url); result = null; }
@@ -292,20 +295,28 @@
     result = { blob, name, url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/jpeg' }) };
     $('resultImg').src = result.url;
     $('download').disabled = false;
-    $('share').hidden = !(navigator.canShare && navigator.canShare({ files: [result.file] }));
+    const canShare = Boolean(navigator.canShare && navigator.canShare({ files: [result.file] }));
+    viaShare = isApple && canShare;
+    $('share').hidden = !canShare || viaShare;
+    $('download').textContent = viaShare ? '이미지 저장' : '내려받기';
+    if (viaShare) $('saveHint').textContent = "열리는 창에서 '이미지 저장'을 누르면 사진 앱에 들어가요.";
   };
-  $('download').onclick = async () => {
+  const download = async () => {
     saved = true;
     if (window.dalmoaSave) { $('saveMsg').textContent = await window.dalmoaSave(result); return; }
     const a = make('a', { href: result.url, download: result.name });
     document.body.append(a); a.click(); a.remove();
     $('saveMsg').textContent = '저장이 시작되지 않으면 위 이미지를 길게 눌러 저장하세요.';
   };
-  $('share').onclick = async () => {
+  // 공유 창을 닫기만 했으면 그대로 두고, 열 수 없으면 fallback을 한다
+  const share = async (fallback) => {
+    $('saveMsg').textContent = '';
     try { await navigator.share({ files: [result.file] }); saved = true; } catch (e) {
-      if (e.name !== 'AbortError') $('saveMsg').textContent = '공유할 수 없어요. 위 이미지를 길게 눌러 저장하세요.';
+      if (e.name !== 'AbortError') await fallback();
     }
   };
+  $('download').onclick = () => (viaShare ? share(download) : download());
+  $('share').onclick = () => share(() => { $('saveMsg').textContent = '공유할 수 없어요. 위 이미지를 길게 눌러 저장하세요.'; });
   $('doneBack').onclick = () => go('design');
 
   // ---------- 공통 ----------

@@ -65,7 +65,7 @@
     <div class="preview"><canvas id="canvas" class="sheet" role="img"></canvas></div>
     <div class="controls">
       <h1 class="sr">프레임 고르기</h1>
-      <fieldset><legend class="sr">프레임</legend><div class="seg">
+      <fieldset><legend>프레임</legend><div class="seg">
         <label><input type="radio" name="style" value="full" checked><span>꽉 찬 사진</span></label>
         <label><input type="radio" name="style" value="frame"><span>여백 액자</span></label>
       </div></fieldset>
@@ -81,7 +81,7 @@
   <section id="done" class="narrow" hidden>
     <h1>완성했어요</h1>
     <img id="resultImg" class="sheet" alt="완성된 콜라주">
-    <p class="fine mid">사진 앱(갤러리)에 바로 넣으려면 이미지를 길게 눌러 저장하세요.</p>
+    <p id="saveHint" class="fine mid">사진 앱(갤러리)에 바로 넣으려면 이미지를 길게 눌러 저장하세요.</p>
     <p id="saveMsg" class="mid" role="status"></p>
     <button id="share" type="button" hidden>공유하기</button>
     <nav class="bar"><button id="doneBack" type="button">이전으로</button><button id="download" type="button" class="main">내려받기</button></nav>
