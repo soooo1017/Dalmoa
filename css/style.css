@@ -37,8 +37,13 @@ main{max-width:1112px;margin:auto;padding:24px 16px 120px}
 .field{margin-top:20px}.field label,legend{display:block;padding:0;margin-bottom:7px;font-weight:800}
 .sheet{margin-inline:auto;width:auto;height:auto;box-shadow:0 0 0 1px var(--line),0 10px 34px #0002}
 
-#start{display:grid;place-items:center;min-height:calc(100dvh - 210px)}
-#start button{min-height:76px;padding:0 48px;border-radius:12px;font-size:25px;background:var(--hero-btn);border-color:var(--hero-btn);color:var(--hero-btn-ink)}
+/* 첫 화면은 스크롤 없이 한 화면에 담는다. 예시 이미지가 남는 높이를 채운다 */
+[data-view=start] .top{display:none}[data-view=start] main{padding:0}
+#start{display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.6dvh,26px);height:100vh;height:100dvh;max-width:480px;margin:auto;padding:clamp(18px,4.5dvh,46px) 20px calc(clamp(16px,3dvh,30px) + env(safe-area-inset-bottom,0px));color:var(--hero-ink);text-align:center}
+#start h1{font-size:clamp(34px,6.4dvh,54px);line-height:1.1}#start p{margin-top:8px;font-size:clamp(16px,2.3dvh,19px);line-height:1.5}
+.example{position:relative;flex:1;width:100%;min-height:0}.example img{position:absolute;inset:0;margin:auto;width:auto;height:100%;max-width:100%;object-fit:contain;border-radius:4px}
+#start button{flex:none;width:100%;max-width:360px;min-height:60px;border-radius:12px;font-size:20px;background:var(--hero-btn);border-color:var(--hero-btn);color:var(--hero-btn-ink)}
+@media(orientation:landscape) and (max-height:520px){#start{display:grid;grid-template:1fr auto/1fr auto;max-width:760px;column-gap:40px}.about{align-self:end}#start button{grid-area:2/1;align-self:start;justify-self:center}.example{grid-area:1/2/3/3;width:calc((100dvh - 44px)*.5625);height:100%}}
 
 #hub{max-width:480px;margin:auto}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
