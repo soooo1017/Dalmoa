@@ -22,6 +22,12 @@ test('고른 달과 찍은 달이 다를 때만 알려준다', () => {
   assert.match(C.dateNote(d, 2026, 0), /^5월에/);
   assert.match(C.dateNote(d, 2025, 4), /^2026년 5월에/);
 });
+test('불러온 사진에서 그 달 것만 찍은 순서로 고른다', () => {
+  const p = (id, t) => ({ id, date: t ? C.parseExifDate(t) : null });
+  const pool = [p(1, '2026:03:20 10:00:00'), p(2, '2026:03:02 10:00:00'), p(3, null), p(4, '2025:03:01 10:00:00'), p(5, '2026:04:01 00:00:00'), p(6, '2026:03:02 09:00:00')];
+  assert.deepEqual(C.takenIn(pool, 2026, 2).map((x) => x.id), [6, 2, 1]);
+  assert.deepEqual(C.takenIn(pool, 2025, 2).map((x) => x.id), [4]);
+});
 test('1~12장 모두 영역을 빈칸 없이 채운다', () => {
   for (let n = 1; n <= 12; n++) for (const h of [900, 1350, 1700]) {
     const cells = C.layout(n, 0, 0, 1080, h, 0);

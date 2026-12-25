@@ -49,12 +49,20 @@ main{max-width:1112px;margin:auto;padding:24px 16px 120px}
 #progress{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-bottom:20px}
 #progress i{height:8px;border-radius:4px;background:var(--line)}#progress .on{background:var(--btn)}#progress .now{background:var(--hero)}
 .mhead{display:flex;align-items:end;gap:12px;margin-bottom:14px}.mhead h1{font-size:50px;line-height:1;color:var(--hero)}.mhead span{color:var(--soft)}#month .bar button{padding:0 6px}
-#pick{display:grid;place-items:center;align-content:center;gap:6px;width:100%;height:min(400px,43dvh);border:2px dashed var(--empty-line);border-radius:12px;background:var(--empty);font-size:19px}
+#pick{display:grid;place-items:center;align-content:center;gap:6px;width:100%;height:min(400px,36dvh);border:2px dashed var(--empty-line);border-radius:12px;background:var(--empty);font-size:19px}
 #pick em{font-style:normal;font-weight:500;font-size:44px;line-height:1}
-#picked{position:relative}#picked img{width:100%;height:min(400px,43dvh);object-fit:contain;border-radius:12px;background:var(--empty)}
+#picked{position:relative}#picked img{width:100%;height:min(400px,36dvh);object-fit:contain;border-radius:12px;background:var(--empty)}
 #picked div{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
-#monthNote{color:var(--soft)}#monthNote:not(:empty){margin-top:10px}
+#monthNote{color:var(--soft)}
 
+#monthBody{display:flex;flex-direction:column}#pickBox>*+*{margin-top:10px}#load{width:100%}
+#monthNote:not(:empty){margin:0 0 12px}
+#pool{margin-top:24px}.choosing #pool{order:-1;margin-top:0}
+.pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.pool button{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--empty);font-size:13px}
+.pool img{width:100%;height:100%;object-fit:cover}.pool [aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 6px var(--focus);z-index:1}
+#undated{margin-top:16px}#undated summary{min-height:44px;padding:10px 0;font-weight:800;cursor:pointer}
+#pool .acts{margin-top:16px}
 #count{margin:4px 0 14px;color:var(--soft)}
 #summary{display:grid;gap:2px;width:100%;margin-bottom:10px;padding:12px 16px;text-align:left;border-color:var(--line)}#summary b{font-size:18px}#summary span{font-weight:500}
 #grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}

@@ -6,21 +6,21 @@
   // 1~2월에는 지난해를 돌아보는 경우가 많다
   const defaultYear = (now) => now.getFullYear() - (now.getMonth() < 2 ? 1 : 0);
 
-  const makeDate = (y, mo, d) => {
-    [y, mo, d] = [y, mo, d].map(Number);
+  const makeDate = (y, mo, d, h, mi, s) => {
+    [y, mo, d, h, mi, s] = [y, mo, d, h, mi, s].map((v) => Number(v || 0));
     if (y < 1980 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-    return { year: y, month: mo - 1 };
+    return { year: y, month: mo - 1, order: Date.UTC(y, mo - 1, d, h, mi, s) };
   };
 
   // "2026:03:12 14:30:00". 시간대 변환 없이 찍은 곳의 날짜를 그대로 쓴다
   const parseExifDate = (v) => {
-    const m = /^(\d{4})[:-](\d{2})[:-](\d{2})/.exec(String(v || ''));
+    const m = /^(\d{4})[:-](\d{2})[:-](\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(v || ''));
     return m && makeDate(...m.slice(1));
   };
 
   // 카메라·캡처 앱이 붙인 파일명. 메신저 파일명은 받은 날짜일 수 있어 제외한다
   const parseNameDate = (name) => {
-    const m = /^(?:IMG|PXL|MVIMG|Screenshot|스크린샷)?[_ -]?(20\d{2})-?(\d{2})-?(\d{2})/i.exec(name || '');
+    const m = /^(?:IMG|PXL|MVIMG|Screenshot|스크린샷)?[_ -]?(20\d{2})-?(\d{2})-?(\d{2})(?:[_ -]+(\d{2})[-.]?(\d{2})[-.]?(\d{2}))?/i.exec(name || '');
     return m && makeDate(...m.slice(1));
   };
 
@@ -30,6 +30,11 @@
     const when = date.year === year ? `${date.month + 1}월` : `${date.year}년 ${date.month + 1}월`;
     return `${when}에 찍은 사진이에요. 그대로 넣어도 괜찮아요.`;
   };
+
+  // 불러온 사진 중 그 달에 찍은 것만, 찍은 순서대로
+  const takenIn = (pool, year, month) => pool
+    .filter((p) => p.date && p.date.year === year && p.date.month === month)
+    .sort((a, b) => a.date.order - b.date.order);
 
   // 사진 비율이 정사각형에 가장 가까워지는 줄 수를 고른다. 모든 칸의 비율은 같다
   const chooseRows = (n, w, h) => {
@@ -66,5 +71,5 @@
     return { sx: (iw - sw) * crop.x, sy: (ih - sh) * crop.y, sw, sh, scale };
   };
 
-  return { defaultYear, parseExifDate, parseNameDate, dateNote, chooseRows, layout, cropRect };
+  return { defaultYear, parseExifDate, parseNameDate, dateNote, takenIn, chooseRows, layout, cropRect };
 });
