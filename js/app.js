@@ -1,7 +1,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const MAX_SIDE = 1920; // 큰 원본은 메모리를 아끼려고 줄여서 보관한다
-  const VIEWS = ['start', 'hub', 'year', 'month', 'gallery', 'overview', 'design', 'done'];
+  const VIEWS = ['start', 'hub', 'year', 'month', 'gallery', 'overview', 'design', 'words', 'done'];
   const newState = () => ({
     year: Core.defaultYear(new Date()), keyword: '', phrase: '', style: 'full', ratio: '9:16',
     show: { keyword: true, phrase: true, months: true }, // 입력했어도 이미지에서 뺄 수 있다
@@ -30,7 +30,7 @@
     $('reset').hidden = view.name === 'start';
     document.body.dataset.view = view.name;
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-    ({ hub: renderHub, year: renderYear, month: renderMonth, gallery: renderGallery, overview: renderOverview, design: renderDesign, done: renderDone }[view.name] || (() => {}))();
+    ({ hub: renderHub, year: renderYear, month: renderMonth, gallery: renderGallery, overview: renderOverview, design: renderDesign, words: renderWords, done: renderDone }[view.name] || (() => {}))();
     scrollTo(0, 0);
   };
   const go = (name, opt = {}) => {
@@ -40,7 +40,7 @@
   };
   addEventListener('popstate', (e) => {
     const s = e.state;
-    const needsPhoto = s && ['overview', 'design', 'done'].includes(s.name);
+    const needsPhoto = s && ['overview', 'design', 'words', 'done'].includes(s.name);
     show(!s || !VIEWS.includes(s.name) || (needsPhoto && !filled().length) ? { name: 'start', month: 0, back: 'hub' } : s);
   });
   history.replaceState({ name: 'start', month: 0, back: 'hub' }, '');
@@ -407,8 +407,7 @@
       months: filled().map((i) => state.months[i].keyword.trim()).filter(Boolean).join(', '),
     };
     for (const k of Object.keys(words)) {
-      $(`${k}Val`).textContent = words[k] || '입력하지 않았어요';
-      $(`${k}On`).disabled = !words[k];
+      $(`${k}Val`).textContent = words[k] || '아직 없어요. 켜면 입력할 수 있어요';
       $(`${k}On`).checked = Boolean(words[k]) && state.show[k];
     }
     repaint();
@@ -422,10 +421,37 @@
   for (const name of ['style', 'ratio']) {
     document.querySelectorAll(`input[name=${name}]`).forEach((r) => { r.onchange = () => { state[name] = r.value; repaint(); }; });
   }
-  for (const k of ['keyword', 'phrase', 'months']) $(`${k}On`).onchange = (e) => { state.show[k] = e.target.checked; repaint(); };
+  // 켰는데 적어 둔 내용이 없으면 입력 화면으로 보낸다. 적고 돌아오면 켜져 있고, 비워 두면 꺼져 있다
+  const hasWords = (k) => (k === 'months' ? filled().some((i) => state.months[i].keyword.trim()) : Boolean(state[k].trim()));
+  for (const k of ['keyword', 'phrase', 'months']) {
+    $(`${k}On`).onchange = (e) => {
+      state.show[k] = e.target.checked;
+      if (!e.target.checked || hasWords(k)) { repaint(); return; }
+      if (k === 'months') { go('words'); $('wordList').querySelector('input').focus(); } else { go('year', { back: 'design' }); $(k).focus(); }
+    };
+  }
   $('designBack').onclick = () => go('overview');
   $('toDone').onclick = () => go('done');
 
+  // ---------- 월별 키워드 한 번에 적기 ----------
+  const renderWords = () => {
+    $('wordList').replaceChildren(...filled().map((i) => {
+      const m = state.months[i];
+      const input = make('input', { type: 'text', maxLength: 8, value: m.keyword, placeholder: '키워드', autocomplete: 'off', enterKeyHint: 'next' });
+      input.setAttribute('aria-label', `${i + 1}월 키워드`);
+      input.oninput = () => { m.keyword = input.value; };
+      input.onkeydown = (e) => {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        const next = input.parentElement.nextElementSibling;
+        if (next) next.querySelector('input').focus(); else input.blur();
+      };
+      return make('label', { className: 'word' }, make('img', { src: m.photo.url, alt: '' }), make('b', { textContent: `${i + 1}월` }), input);
+    }));
+  };
+  $('wordsBack').onclick = () => go('design');
+  $('wordsDone').onclick = () => go('design');
+
+  // ---------- 사진 위치 ----------
   let editing = null;
   const paintCrop = () => {
     const { p, cell } = editing;
