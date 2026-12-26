@@ -542,7 +542,7 @@
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.95));
     if (view !== mine) return;
     if (!blob) { $('saveMsg').textContent = '이미지를 만들지 못했어요. 이전으로 돌아갔다가 다시 와 주세요.'; return; }
-    const name = `dalmoa-${state.year}.jpg`;
+    const name = `올해정산-${state.year}.jpg`;
     result = { blob, name, url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/jpeg' }) };
     $('resultImg').src = result.url;
     $('download').disabled = false;
@@ -554,7 +554,7 @@
   };
   const download = async () => {
     saved = true;
-    if (window.dalmoaSave) { $('saveMsg').textContent = await window.dalmoaSave(result); return; }
+    if (window.saveImage) { $('saveMsg').textContent = await window.saveImage(result); return; }
     const a = make('a', { href: result.url, download: result.name });
     document.body.append(a); a.click(); a.remove();
     $('saveMsg').textContent = '저장이 시작되지 않으면 위 이미지를 길게 눌러 저장하세요.';
