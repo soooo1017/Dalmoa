@@ -4,6 +4,7 @@
   const VIEWS = ['start', 'hub', 'year', 'month', 'gallery', 'overview', 'design', 'words', 'done'];
   const newState = () => ({
     year: Core.defaultYear(new Date()), keyword: '', phrase: '', style: 'full', ratio: '9:16',
+    color: null, // 고르기 전에는 프레임마다 정해진 기본 색
     show: { keyword: true, phrase: true, months: true }, // 입력했어도 이미지에서 뺄 수 있다
     pool: [], // 가져온 사진. 월별과 갤러리가 함께 쓴다. { id, key, file, date, thumb }
     months: Array.from({ length: 12 }, () => ({ photo: null, keyword: '', skipped: false })),
@@ -51,7 +52,7 @@
     return { month: i, img: p && p.img, w: p && p.w, h: p && p.h, crop: p && p.crop, keyword: keyword.trim() };
   };
   const paint = (canvas, months, show) => Draw.render(canvas, {
-    year: state.year, style: state.style, ratio: state.ratio,
+    year: state.year, style: state.style, ratio: state.ratio, color: state.color,
     keyword: show.keyword ? state.keyword.trim() : '', phrase: show.phrase ? state.phrase.trim() : '',
     items: months.map((i) => (show.months ? item(i) : { ...item(i), keyword: '' })),
   });
@@ -400,7 +401,32 @@
     cells = paint($('canvas'), filled(), state.show);
     $('canvas').setAttribute('aria-label', `${state.year}년 콜라주 미리보기, 사진 ${filled().length}장`);
   };
+  const colorNow = () => state.color || Draw.DEFAULT[state.style];
+  const markColor = () => {
+    const known = Draw.COLORS.find(([, hex]) => hex === colorNow());
+    document.querySelectorAll('#colors button').forEach((b) => b.setAttribute('aria-pressed', b.value === colorNow()));
+    $('colorName').textContent = known ? known[0] : '직접 고름';
+    $('customColor').classList.toggle('on', !known);
+    $('color').value = colorNow();
+  };
+  let painting = 0;
+  const setColor = (hex) => {
+    state.color = hex;
+    markColor();
+    cancelAnimationFrame(painting);
+    painting = requestAnimationFrame(() => { if (view.name === 'design') repaint(); });
+  };
+  $('customColor').before(...Draw.COLORS.map(([name, hex]) => {
+    const btn = make('button', { type: 'button', value: hex, title: name });
+    btn.style.background = hex;
+    btn.setAttribute('aria-label', name);
+    btn.onclick = () => setColor(hex);
+    return btn;
+  }));
+  $('color').oninput = (e) => setColor(e.target.value.toLowerCase());
+
   const renderDesign = () => {
+    markColor();
     for (const name of ['style', 'ratio']) document.querySelector(`input[name=${name}][value="${state[name]}"]`).checked = true;
     const words = {
       keyword: state.keyword.trim(), phrase: state.phrase.trim(),
@@ -408,6 +434,7 @@
     };
     for (const k of Object.keys(words)) {
       $(`${k}Val`).textContent = words[k] || '아직 없어요. 켜면 입력할 수 있어요';
+      $(`${k}Edit`).hidden = !words[k];
       $(`${k}On`).checked = Boolean(words[k]) && state.show[k];
     }
     repaint();
@@ -419,15 +446,19 @@
     }));
   };
   for (const name of ['style', 'ratio']) {
-    document.querySelectorAll(`input[name=${name}]`).forEach((r) => { r.onchange = () => { state[name] = r.value; repaint(); }; });
+    document.querySelectorAll(`input[name=${name}]`).forEach((r) => { r.onchange = () => { state[name] = r.value; markColor(); repaint(); }; });
   }
   // 켰는데 적어 둔 내용이 없으면 입력 화면으로 보낸다. 적고 돌아오면 켜져 있고, 비워 두면 꺼져 있다
   const hasWords = (k) => (k === 'months' ? filled().some((i) => state.months[i].keyword.trim()) : Boolean(state[k].trim()));
+  const editWords = (k) => {
+    if (k === 'months') { go('words'); $('wordList').querySelector('input').focus(); } else { go('year', { back: 'design' }); $(k).focus(); }
+  };
   for (const k of ['keyword', 'phrase', 'months']) {
+    $(`${k}Edit`).onclick = () => editWords(k);
     $(`${k}On`).onchange = (e) => {
       state.show[k] = e.target.checked;
       if (!e.target.checked || hasWords(k)) { repaint(); return; }
-      if (k === 'months') { go('words'); $('wordList').querySelector('input').focus(); } else { go('year', { back: 'design' }); $(k).focus(); }
+      editWords(k);
     };
   }
   $('designBack').onclick = () => go('overview');

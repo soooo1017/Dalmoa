@@ -31,6 +31,16 @@
     return `${when}에 찍은 사진이에요. 그대로 넣어도 괜찮아요.`;
   };
 
+  // 바탕색 위에서 더 잘 읽히는 글자색
+  const luminance = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  const inkOn = (bg, dark) => (contrast(bg, '#ffffff') >= contrast(bg, dark) ? '#ffffff' : dark);
+
   // 불러온 사진 중 그 달에 찍은 것만, 찍은 순서대로
   const takenIn = (pool, year, month) => pool
     .filter((p) => p.date && p.date.year === year && p.date.month === month)
@@ -71,5 +81,5 @@
     return { sx: (iw - sw) * crop.x, sy: (ih - sh) * crop.y, sw, sh, scale };
   };
 
-  return { defaultYear, parseExifDate, parseNameDate, dateNote, takenIn, chooseRows, layout, cropRect };
+  return { defaultYear, parseExifDate, parseNameDate, dateNote, takenIn, contrast, inkOn, chooseRows, layout, cropRect };
 });

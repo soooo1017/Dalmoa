@@ -6,6 +6,13 @@
     full: { margin: 0, gap: 6 },
     frame: { margin: 54, gap: 26 },
   };
+  const DARK = '#24171a';
+  // 고르지 않았을 때의 바탕색. 글자색은 바탕색에 맞춰 정한다
+  const DEFAULT = { full: '#8e0a1e', frame: '#ffffff' };
+  const COLORS = [
+    ['크랜베리', '#8e0a1e'], ['포레스트', '#2e6f40'], ['네이비', '#1f2f4d'], ['블랙', '#1c1a1b'],
+    ['화이트', '#ffffff'], ['아이시 블루', '#add8e6'], ['크림', '#f5ecd7'], ['핑크', '#f4c6cf'], ['라벤더', '#cdc3e6'],
+  ];
   const font = (weight, size) => `${weight} ${size}px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
 
   const fit = (ctx, text, weight, size, max, min = 14) => {
@@ -62,13 +69,12 @@
     });
   };
 
-  // data: { year, style, ratio, keyword, phrase, items: [{ month, img|null, w, h, crop, keyword }] }
+  // data: { year, style, ratio, color, keyword, phrase, items: [{ month, img|null, w, h, crop, keyword }] }
   const render = (canvas, data) => {
     const H = HEIGHT[data.ratio];
-    // 색은 css/style.css의 변수에서 가져온다
-    const css = getComputedStyle(document.documentElement);
-    const color = (name) => css.getPropertyValue(`--${data.style}-${name}`).trim();
-    const t = { ...THEME[data.style], bg: color('bg'), ink: color('ink'), title: color('title') || color('ink') };
+    const bg = data.color || DEFAULT[data.style];
+    const ink = Core.inkOn(bg, DARK);
+    const t = { ...THEME[data.style], bg, ink, title: bg === '#ffffff' ? DEFAULT.full : ink };
     const tall = H > 1500;
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
@@ -101,7 +107,7 @@
       lines.forEach((l, i) => ctx.fillText(l, W / 2, H - bottom + p + i * lh + size * 1.03));
     }
 
-    const blank = css.getPropertyValue('--sel').trim();
+    const blank = bg === '#add8e6' ? '#ffffff' : '#add8e6';
     const cells = Core.layout(data.items.length, t.margin, top, W - t.margin * 2, H - top - bottom, t.gap);
     const caption = data.style === 'frame' ? (tall ? 56 : 44) : 0;
     return cells.map((c, i) => {
@@ -109,7 +115,7 @@
       const box = { x: c.x, y: c.y, w: c.w, h: c.h - caption, month: item.month };
       drawPhoto(ctx, { ...item, blank }, box.x, box.y, box.w, box.h);
       if (!item.img) {
-        ctx.fillStyle = css.getPropertyValue('--ink').trim(); ctx.textAlign = 'center';
+        ctx.fillStyle = DARK; ctx.textAlign = 'center';
         fit(ctx, `${item.month + 1}월`, 800, 44, box.w);
         ctx.fillText(`${item.month + 1}월`, box.x + box.w / 2, box.y + box.h / 2 + 15);
       } else if (!caption) overlay(ctx, item, box);
@@ -124,5 +130,5 @@
   };
 
   const fontsReady = () => Promise.all([500, 800].map((w) => document.fonts.load(`${w} 40px Pretendard`, '월2026'))).catch(() => {});
-  window.Draw = { render, drawPhoto, fontsReady };
+  window.Draw = { DEFAULT, COLORS, render, drawPhoto, fontsReady };
 })();

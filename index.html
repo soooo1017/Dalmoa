@@ -95,10 +95,13 @@
         <label><input type="radio" name="ratio" value="9:16" checked><span>9:16 스토리</span></label>
         <label><input type="radio" name="ratio" value="4:5"><span>4:5 피드</span></label>
       </div></fieldset>
+      <fieldset><legend>색상 <span id="colorName"></span></legend><div id="colors">
+        <label id="customColor"><input id="color" type="color" aria-label="색상 직접 고르기"><span>직접</span></label>
+      </div></fieldset>
       <fieldset><legend>넣을 문구</legend>
-        <label class="switch"><span><b>한 해 키워드</b><small id="keywordVal"></small></span><input id="keywordOn" type="checkbox" role="switch" checked></label>
-        <label class="switch"><span><b>한 해 문구</b><small id="phraseVal"></small></span><input id="phraseOn" type="checkbox" role="switch" checked></label>
-        <label class="switch"><span><b>월별 키워드</b><small id="monthsVal"></small></span><input id="monthsOn" type="checkbox" role="switch" checked></label>
+        <div class="switch"><label for="keywordOn"><b>한 해 키워드</b><small id="keywordVal"></small></label><button id="keywordEdit" type="button" class="link" aria-label="한 해 키워드 고치기">고치기</button><input id="keywordOn" type="checkbox" role="switch" checked></div>
+        <div class="switch"><label for="phraseOn"><b>한 해 문구</b><small id="phraseVal"></small></label><button id="phraseEdit" type="button" class="link" aria-label="한 해 문구 고치기">고치기</button><input id="phraseOn" type="checkbox" role="switch" checked></div>
+        <div class="switch"><label for="monthsOn"><b>월별 키워드</b><small id="monthsVal"></small></label><button id="monthsEdit" type="button" class="link" aria-label="월별 키워드 고치기">고치기</button><input id="monthsOn" type="checkbox" role="switch" checked></div>
       </fieldset>
       <div><h2>사진 위치</h2><p class="fine">사진을 누르면 위치와 크기를 맞출 수 있어요.</p><div id="thumbs"></div></div>
     </div>

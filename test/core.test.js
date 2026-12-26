@@ -22,6 +22,14 @@ test('고른 달과 찍은 달이 다를 때만 알려준다', () => {
   assert.match(C.dateNote(d, 2026, 0), /^5월에/);
   assert.match(C.dateNote(d, 2025, 4), /^2026년 5월에/);
 });
+test('어떤 바탕색이든 글자가 읽힌다', () => {
+  assert.equal(C.inkOn('#8e0a1e', '#24171a'), '#ffffff');
+  assert.equal(C.inkOn('#add8e6', '#24171a'), '#24171a');
+  for (let n = 0; n < 4096; n++) {
+    const hex = '#' + [n >> 8, (n >> 4) & 15, n & 15].map((v) => (v * 17).toString(16).padStart(2, '0')).join('');
+    assert.ok(C.contrast(hex, C.inkOn(hex, '#24171a')) >= 4, hex);
+  }
+});
 test('불러온 사진에서 그 달 것만 찍은 순서로 고른다', () => {
   const p = (id, t) => ({ id, date: t ? C.parseExifDate(t) : null });
   const pool = [p(1, '2026:03:20 10:00:00'), p(2, '2026:03:02 10:00:00'), p(3, null), p(4, '2025:03:01 10:00:00'), p(5, '2026:04:01 00:00:00'), p(6, '2026:03:02 09:00:00')];
