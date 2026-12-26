@@ -1,11 +1,11 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const MAX_SIDE = 1920; // 큰 원본은 메모리를 아끼려고 줄여서 보관한다
-  const VIEWS = ['start', 'hub', 'year', 'month', 'overview', 'design', 'done'];
+  const VIEWS = ['start', 'hub', 'year', 'month', 'gallery', 'overview', 'design', 'done'];
   const newState = () => ({
     year: Core.defaultYear(new Date()), keyword: '', phrase: '', style: 'full', ratio: '9:16',
     show: { keyword: true, phrase: true, months: true }, // 입력했어도 이미지에서 뺄 수 있다
-    pool: [], // 한 번에 불러온 사진. { id, key, file, date, thumb }
+    pool: [], // 가져온 사진. 월별과 갤러리가 함께 쓴다. { id, key, file, date, thumb }
     months: Array.from({ length: 12 }, () => ({ photo: null, keyword: '', skipped: false })),
   });
   let state = newState();
@@ -30,7 +30,7 @@
     $('reset').hidden = view.name === 'start';
     document.body.dataset.view = view.name;
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-    ({ hub: renderHub, year: renderYear, month: renderMonth, overview: renderOverview, design: renderDesign, done: renderDone }[view.name] || (() => {}))();
+    ({ hub: renderHub, year: renderYear, month: renderMonth, gallery: renderGallery, overview: renderOverview, design: renderDesign, done: renderDone }[view.name] || (() => {}))();
     scrollTo(0, 0);
   };
   const go = (name, opt = {}) => {
@@ -74,6 +74,8 @@
   const renderHub = () => {
     const n = filled().length;
     $('yearState').textContent = state.keyword.trim() || state.phrase.trim() || '키워드와 문구';
+    $('yearLabel').textContent = `${state.year}년`;
+    $('galleryState').textContent = state.pool.length ? `${state.pool.length}장 가져옴` : '모아서 고르기';
     $('monthState').textContent = n ? `${n}개월 고름` : '사진과 키워드';
     $('toOverview').disabled = !n;
     // 건너뛴 달은 빼고, 아직 고르지 않은 달은 빈 칸으로 보여준다
@@ -83,6 +85,7 @@
   };
   $('toYear').onclick = () => go('year');
   $('toMonth').onclick = () => go('month', { month: nextMonth() });
+  $('toGallery').onclick = () => go('gallery');
   $('toOverview').onclick = () => go('overview');
   $('hubCanvas').onclick = (e) => { const c = cellAt($('hubCanvas'), e); if (c) go('month', { month: c.month }); };
 
@@ -90,10 +93,11 @@
   for (let y = new Date().getFullYear(); y >= 2000; y--) $('yearSel').append(make('option', { value: y, textContent: `${y}년` }));
   const renderYear = () => {
     $('yearSel').value = state.year;
+    $('yearTitle').textContent = `${state.year}년`;
     $('keyword').value = state.keyword;
     $('phrase').value = state.phrase;
   };
-  $('yearSel').onchange = () => { state.year = Number($('yearSel').value); };
+  $('yearSel').onchange = () => { state.year = Number($('yearSel').value); $('yearTitle').textContent = `${state.year}년`; };
   $('keyword').oninput = () => { state.keyword = $('keyword').value; };
   $('phrase').oninput = () => { state.phrase = $('phrase').value.replace(/\n/g, ' '); };
   $('yearDone').onclick = () => go(view.back);
@@ -145,8 +149,7 @@
     } catch (e) { /* 촬영 정보가 없는 파일 */ }
     return Core.parseNameDate(file.name);
   };
-  const readPhoto = async (file) => {
-    const date = await readDate(file);
+  const readPhoto = async ({ file, date }) => {
     const src = URL.createObjectURL(file);
     try {
       const raw = await loadImage(src);
@@ -168,36 +171,79 @@
     if (m.photo) URL.revokeObjectURL(m.photo.url);
     m.photo = null;
   };
-  const importTo = async (i, file, poolId = null) => {
-    if (!file || busy) return;
-    const owner = state;
-    busy = true;
-    document.body.classList.add('busy');
-    $('monthNote').textContent = '사진을 읽고 있어요.';
-    let failed = false;
-    try {
-      const p = await readPhoto(file);
-      if (owner !== state) { URL.revokeObjectURL(p.url); return; }
-      drop(i);
-      Object.assign(state.months[i], { photo: { ...p, poolId }, skipped: false });
-      saved = false;
-    } catch (e) { failed = true; } finally {
-      busy = false;
-      document.body.classList.remove('busy');
-    }
-    if (view.name === 'month') { renderMonth(); scrollTo(0, 0); } else show(view);
-    if (failed && view.name === 'month') $('monthNote').textContent = '이 브라우저에서 열 수 없는 사진이에요. JPG로 바꾸거나 다른 사진을 골라 주세요.';
-  };
-  const pick = () => { $('file').value = ''; $('file').click(); };
-  $('pick').onclick = pick;
-  $('change').onclick = pick;
-  $('fromGallery').onclick = pick;
-  $('removePhoto').onclick = () => { drop(view.month); renderMonth(); };
-  $('file').onchange = (e) => importTo(view.month, e.target.files[0]);
-  addEventListener('dragover', (e) => e.preventDefault());
-  addEventListener('drop', (e) => { e.preventDefault(); if (view.name === 'month') importTo(view.month, e.dataTransfer.files[0]); });
+  const note = (text) => { $(view.name === 'gallery' ? 'galleryNote' : 'monthNote').textContent = text; };
+  const setBusy = (on) => { busy = on; document.body.classList.toggle('busy', on); };
+  const placedIn = (entry) => state.months.findIndex((m) => m.photo && m.photo.poolId === entry.id);
 
-  // ---------- 여러 장 불러와서 그 달 사진만 보기 ----------
+  // 가져온 사진을 그 달의 대표로 넣는다. 열 수 없으면 false
+  const place = async (i, entry) => {
+    if (busy) return false;
+    const owner = state;
+    setBusy(true);
+    try {
+      const p = await readPhoto(entry);
+      if (owner !== state) { URL.revokeObjectURL(p.url); return false; }
+      drop(i);
+      Object.assign(state.months[i], { photo: { ...p, poolId: entry.id }, skipped: false });
+      saved = false;
+      return true;
+    } catch (e) {
+      entry.broken = true;
+      return false;
+    } finally { setBusy(false); }
+  };
+  const CANNOT_OPEN = '이 브라우저에서 열 수 없는 사진이에요. JPG로 바꾸거나 다른 사진을 골라 주세요.';
+
+  // ---------- 사진 가져오기: 월별과 갤러리가 같은 방식으로 모은다 ----------
+  const load = async (files) => {
+    files = [...files];
+    if (!files.length || busy) return;
+    const owner = state;
+    const at = view;
+    setBusy(true);
+    const keyOf = (f) => `${f.name}|${f.size}|${f.lastModified}`;
+    const keys = new Set(state.pool.map((p) => p.key));
+    const added = [];
+    for (let n = 0; n < files.length; n++) {
+      if (n % 5 === 0) note(`사진을 읽고 있어요. ${n + 1} / ${files.length}`);
+      const key = keyOf(files[n]);
+      if (keys.has(key)) continue;
+      keys.add(key);
+      added.push({ id: key, key, file: files[n], date: await readDate(files[n]), thumb: null });
+    }
+    setBusy(false);
+    if (owner !== state) return;
+    state.pool.push(...added);
+    if (view !== at) { show(view); return; }
+    // 월별에서 딱 한 장을 골랐으면 그 달에 넣으려는 뜻이다
+    if (view.name === 'month' && files.length === 1) {
+      const entry = state.pool.find((p) => p.key === keyOf(files[0]));
+      const ok = await place(view.month, entry);
+      if (owner !== state) return;
+      if (!ok) state.pool = state.pool.filter((p) => p !== entry);
+      if (view !== at) { show(view); return; }
+      renderMonth();
+      scrollTo(0, 0);
+      if (!ok) note(CANNOT_OPEN);
+      return;
+    }
+    show(view);
+    const other = added.filter((p) => p.date && p.date.year !== state.year).length;
+    const elsewhere = view.name === 'month' && added.some((p) => p.date && p.date.year === state.year && p.date.month !== view.month);
+    note([
+      added.length ? `사진 ${added.length}장을 가져왔어요.` : '이미 가져온 사진이에요.',
+      elsewhere ? '다른 달 사진은 그 달에서 볼 수 있어요.' : '',
+      other ? `${state.year}년에 찍지 않은 ${other}장은 보이지 않아요.` : '',
+    ].filter(Boolean).join(' '));
+  };
+  const pick = () => { $('files').value = ''; $('files').click(); };
+  for (const id of ['pick', 'loadMore', 'galleryLoad']) $(id).onclick = pick;
+  $('files').onchange = (e) => load(e.target.files);
+  $('removePhoto').onclick = () => { drop(view.month); renderMonth(); };
+  addEventListener('dragover', (e) => e.preventDefault());
+  addEventListener('drop', (e) => { e.preventDefault(); if (['month', 'gallery'].includes(view.name)) load(e.dataTransfer.files); });
+
+  // ---------- 가져온 사진을 작은 그림으로 보여주기 ----------
   const makeThumb = async (entry) => {
     const src = URL.createObjectURL(entry.file);
     try {
@@ -210,77 +256,125 @@
       entry.thumb = URL.createObjectURL(blob);
     } catch (e) { entry.broken = true; } finally { URL.revokeObjectURL(src); }
   };
-  const poolButton = (entry, i, n) => {
-    const btn = make('button', { type: 'button' });
-    btn.setAttribute('aria-label', `불러온 사진 ${n + 1}`);
-    btn.setAttribute('aria-pressed', state.months[i].photo?.poolId === entry.id);
-    btn.onclick = () => importTo(i, entry.file, entry.id);
-    const fill = () => {
-      if (entry.thumb) btn.replaceChildren(make('img', { src: entry.thumb, alt: '' }));
-      else if (entry.broken) { btn.textContent = '열 수 없음'; btn.disabled = true; }
-    };
-    fill();
-    return { btn, entry, fill };
-  };
-  let thumbRun = 0;
-  // 큰 사진을 한꺼번에 펼치지 않도록, 보이는 것만 한 장씩 작은 그림으로 만든다
-  const fillThumbs = async (tiles) => {
-    const run = ++thumbRun;
-    for (const t of tiles) {
-      if (run !== thumbRun) return;
-      if (!t.entry.thumb && !t.entry.broken) { await makeThumb(t.entry); }
-      t.fill();
+  let tiles = [];
+  let queue = [];
+  let working = false;
+  // 큰 사진을 한꺼번에 펼치지 않도록, 화면에 보이는 것부터 한 장씩 만든다
+  const work = async () => {
+    if (working) return;
+    working = true;
+    while (queue.length) {
+      const t = queue.shift();
+      if (!t.entry.thumb && !t.entry.broken) await makeThumb(t.entry);
+      t.update();
     }
+    working = false;
   };
+  const seen = new IntersectionObserver((list) => {
+    for (const e of list) {
+      if (!e.isIntersecting) continue;
+      seen.unobserve(e.target);
+      queue.push(tiles.find((t) => t.btn === e.target));
+    }
+    queue = queue.filter(Boolean);
+    work();
+  }, { rootMargin: '300px' });
+  const clearTiles = () => { seen.disconnect(); tiles = []; queue = []; };
+  // month: 이 칸이 속한 달. 날짜를 모르는 사진은 갤러리에서 null
+  const addTile = (entry, month, name, onPick) => {
+    const btn = make('button', { type: 'button' });
+    const update = () => {
+      const at = placedIn(entry);
+      const on = month === null ? at >= 0 : at === month;
+      btn.replaceChildren();
+      if (entry.thumb) btn.append(make('img', { src: entry.thumb, alt: '' }));
+      else if (entry.broken) { btn.textContent = '열 수 없음'; btn.disabled = true; }
+      if (at >= 0 && at !== month) btn.append(make('span', { textContent: `${at + 1}월` }));
+      btn.setAttribute('aria-pressed', on);
+      btn.setAttribute('aria-label', name);
+    };
+    btn.onclick = () => onPick(entry);
+    update();
+    tiles.push({ btn, entry, update });
+    seen.observe(btn);
+    return btn;
+  };
+  const undatedOnes = () => state.pool.filter((p) => !p.date);
+
   const renderPool = (i) => {
+    clearTiles();
     const has = Boolean(state.months[i].photo);
-    const loaded = state.pool.length > 0;
     const mine = Core.takenIn(state.pool, state.year, i);
-    const undated = state.pool.filter((p) => !p.date);
-    $('monthBody').className = has ? 'has' : loaded ? 'choosing' : '';
-    $('pickBox').hidden = has || loaded;
-    $('pool').hidden = !loaded;
-    if (!loaded) { thumbRun++; return; }
-    $('poolTitle').textContent = mine.length ? `${i + 1}월에 찍은 사진 ${mine.length}장` : `불러온 사진 중 ${i + 1}월 사진이 없어요`;
-    const tiles = mine.map((p, n) => poolButton(p, i, n));
-    $('poolGrid').replaceChildren(...tiles.map((t) => t.btn));
+    const undated = undatedOnes();
+    const choose = async (entry) => {
+      if (placedIn(entry) === i) { drop(i); renderMonth(); return; }
+      const ok = await place(i, entry);
+      if (view.name !== 'month' || view.month !== i) return;
+      renderMonth();
+      scrollTo(0, 0);
+      if (!ok) note(CANNOT_OPEN);
+    };
+    $('monthBody').className = !has && mine.length ? 'choosing' : '';
+    $('pickBox').hidden = has || mine.length > 0;
+    $('pickHint').textContent = state.pool.length
+      ? `가져온 사진 중 ${i + 1}월에 찍은 사진은 없어요.`
+      : '여러 장을 한 번에 골라도 돼요. 다른 달 사진은 그 달에서 볼 수 있어요.';
+    $('pool').hidden = !state.pool.length;
+    $('poolTitle').hidden = !mine.length;
+    $('poolTitle').textContent = `${i + 1}월에 찍은 사진 ${mine.length}장`;
+    $('poolGrid').replaceChildren(...mine.map((p, n) => addTile(p, i, `${i + 1}월 사진 ${n + 1}`, choose)));
     $('undated').hidden = !undated.length;
     $('undatedTitle').textContent = `날짜를 알 수 없는 사진 ${undated.length}장`;
-    const extra = undated.map((p, n) => poolButton(p, i, n));
-    $('undatedGrid').replaceChildren(...extra.map((t) => t.btn));
-    const run = () => fillThumbs($('undated').open ? [...tiles, ...extra] : tiles);
-    $('undated').ontoggle = run;
-    run();
+    $('undatedGrid').replaceChildren(...undated.map((p, n) => addTile(p, i, `날짜를 알 수 없는 사진 ${n + 1}`, choose)));
+    $('loadMore').hidden = !has && !mine.length;
   };
-  const loadPool = async (files) => {
-    files = [...files];
-    if (!files.length || busy) return;
-    const owner = state;
-    busy = true;
-    document.body.classList.add('busy');
-    const keys = new Set(state.pool.map((p) => p.key));
-    const added = [];
-    for (let n = 0; n < files.length; n++) {
-      const f = files[n];
-      if (n % 5 === 0) $('monthNote').textContent = `촬영일을 읽고 있어요. ${n + 1} / ${files.length}`;
-      const key = `${f.name}|${f.size}|${f.lastModified}`;
-      if (keys.has(key)) continue;
-      keys.add(key);
-      added.push({ id: key, key, file: f, date: await readDate(f), thumb: null });
+
+  // ---------- 갤러리: 가져온 사진을 달별로 모아 보고 고르기 ----------
+  const renderGallery = () => {
+    clearTiles();
+    const refresh = () => {
+      tiles.forEach((t) => t.update());
+      $('galleryNext').disabled = !filled().length;
+      state.months.forEach((m, i) => { const el = $(`pickedIn${i}`); if (el) el.textContent = m.photo ? '골랐어요' : '한 장을 골라 주세요'; });
+    };
+    const choose = async (entry, i) => {
+      const at = placedIn(entry);
+      if (at === i) { drop(i); note(''); refresh(); return; }
+      const ok = await place(i, entry);
+      if (view.name !== 'gallery') return;
+      note(ok ? '' : CANNOT_OPEN);
+      refresh();
+    };
+    const askMonth = (entry) => {
+      const at = placedIn(entry);
+      if (at >= 0) { choose(entry, at); return; }
+      $('monthPick').replaceChildren(...state.months.map((m, i) => {
+        const btn = make('button', { type: 'button', textContent: `${i + 1}월`, className: m.photo ? 'has' : '' });
+        btn.onclick = () => { $('monthDlg').close(); choose(entry, i); };
+        return btn;
+      }));
+      $('monthDlg').showModal();
+    };
+    const groups = state.months.map((_, i) => Core.takenIn(state.pool, state.year, i));
+    const undated = undatedOnes();
+    const list = groups.flatMap((g, i) => (g.length ? [make('section', {},
+      make('div', { className: 'ghead' }, make('h2', { textContent: `${i + 1}월` }), make('span', { id: `pickedIn${i}` })),
+      make('div', { className: 'pool' }, ...g.map((p, n) => addTile(p, i, `${i + 1}월 사진 ${n + 1}`, (e) => choose(e, i)))))] : []));
+    const none = groups.flatMap((g, i) => (g.length ? [] : [`${i + 1}월`]));
+    if (undated.length) {
+      list.push(make('section', {},
+        make('div', { className: 'ghead' }, make('h2', { textContent: '날짜 모름' }), make('span', { textContent: '누르면 넣을 달을 고를 수 있어요' })),
+        make('div', { className: 'pool' }, ...undated.map((p, n) => addTile(p, null, `날짜를 알 수 없는 사진 ${n + 1}`, askMonth)))));
     }
-    busy = false;
-    document.body.classList.remove('busy');
-    if (owner !== state) return;
-    state.pool.push(...added);
-    if (view.name !== 'month') { show(view); return; }
-    renderMonth();
-    const other = added.filter((p) => p.date && p.date.year !== state.year).length;
-    $('monthNote').textContent = `사진 ${added.length}장을 불러왔어요.${other ? ` ${state.year}년에 찍지 않은 ${other}장은 보이지 않아요.` : ''}`;
+    if (state.pool.length && none.length) list.push(make('p', { className: 'fine', textContent: `가져온 사진이 없는 달: ${none.join(', ')}` }));
+    $('galleryList').replaceChildren(...list);
+    $('galleryLoad').textContent = state.pool.length ? '사진 더 가져오기' : '사진 가져오기';
+    $('galleryLoad').className = state.pool.length ? '' : 'main';
+    note('');
+    refresh();
   };
-  const pickMany = () => { $('files').value = ''; $('files').click(); };
-  $('load').onclick = pickMany;
-  $('loadMore').onclick = pickMany;
-  $('files').onchange = (e) => loadPool(e.target.files);
+  $('galleryBack').onclick = () => go('hub');
+  $('galleryNext').onclick = () => go('overview');
 
   // ---------- 한눈에 보기 ----------
   const renderOverview = () => {

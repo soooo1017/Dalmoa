@@ -13,19 +13,19 @@ h1,h2,h3,p,ul{margin:0}h1{font-size:clamp(32px,4.4vw,46px);line-height:1.12;lett
 .lead{max-width:64ch}
 .now{background:light-dark(#e4f2f7,#17272d)}.new{background:#8e0a1e;color:#fff}
 .scroll{overflow-x:auto;margin-top:10px;padding:32px 2px 24px}.scroll:focus-visible{outline:3px solid currentColor;outline-offset:4px}
-.flow{display:flex;align-items:flex-start;min-width:1230px}
+.flow{display:flex;align-items:flex-start;min-width:1500px}
 .step{flex:1 1 0}.step img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 1px #ffffff80,0 8px 22px #0003}
 .step h3{margin-top:14px}.step p{font-size:14px;line-height:1.5;margin-top:3px}
 .short{min-width:640px;max-width:860px}.go{flex:0 0 66px;margin-top:120px;text-align:center;font-size:13px;line-height:1.3;font-weight:600}.go svg{display:block;width:56px;margin:4px auto}
 .loop{flex:4 1 0;border:2px dashed light-dark(#5b9bb0,#add8e6);border-radius:18px;padding:0 12px 14px;margin-top:-19px}
 .new .loop{border-color:#add8e6}.loop>b{display:table;margin:-1px auto 6px;padding:0 10px;line-height:18px;font-size:14px;color:#24171a;background:#add8e6;border-radius:0 0 7px 7px}
 .loop>div{display:flex;align-items:flex-start}
-.hint{display:none;font-size:14px;margin-top:10px}@media(max-width:1330px){.hint{display:block}}
+.hint{font-size:14px;margin-top:10px}
 .diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 48px;margin-top:22px}.diff>div{border-top:2px solid var(--ink);padding-top:12px}.diff p{margin-top:4px}.diff strong{color:var(--acc)}
 @media(max-width:680px){.diff{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="band"><div class="in"><h1>달모아 페이지 흐름도</h1><p class="lead" style="margin-top:12px">첫 화면에서 만들러 가기를 누르고, 전체와 월별을 입력한 뒤, 한눈에 보고 프레임을 골라 완성합니다. 모두 지금 웹에서 동작하는 실제 화면입니다.</p></div></header>
-<section class="band new"><div class="in"><h2>들어가서 입력하기</h2><p class="lead">전체와 월별은 어느 쪽을 먼저 해도 됩니다. 입력한 내용은 미리보기에 바로 나타납니다.</p><p class="hint">옆으로 밀면 다음 단계가 보입니다.</p><div class="scroll" tabindex="0" role="region" aria-label="입력 단계"><div class="flow" id="f1"></div></div></div></section>
+<header class="band"><div class="in"><h1>달모아 페이지 흐름도</h1><p class="lead" style="margin-top:12px">첫 화면에서 만들러 가기를 누르고, 2026년(고른 해)·월별·갤러리에서 채운 뒤, 한눈에 보고 프레임을 골라 완성합니다. 모두 지금 웹에서 동작하는 실제 화면입니다.</p></div></header>
+<section class="band new"><div class="in"><h2>들어가서 입력하기</h2><p class="lead">세 버튼은 어느 것부터 해도 됩니다. 사진은 월별과 갤러리 어디서 가져와도 한곳에 모여 양쪽에서 똑같이 보입니다. 입력한 내용은 미리보기에 바로 나타납니다.</p><p class="hint">옆으로 밀면 다음 단계가 보입니다.</p><div class="scroll" tabindex="0" role="region" aria-label="입력 단계"><div class="flow" id="f1"></div></div></div></section>
 <section class="band now"><div class="in"><h2>확인하고 완성하기</h2><p class="lead">12월까지 마치면 한눈에 보기로 이어집니다. 미리보기 화면의 '한눈에 보기' 버튼으로도 갈 수 있습니다.</p><div class="scroll" tabindex="0" role="region" aria-label="완성 단계"><div class="flow short" id="f2"></div></div></div></section>
 <section class="band"><div class="in"><h2>돌아가서 고치는 길</h2><div class="diff">
 <div><h3>미리보기에서 달 누르기</h3><p>누른 달의 월별 화면으로 바로 갑니다.</p></div>
@@ -36,8 +36,8 @@ h1,h2,h3,p,ul{margin:0}h1{font-size:clamp(32px,4.4vw,46px);line-height:1.12;lett
 <script>{
 const arrow=(t)=>`<div class="go">${t}<svg viewBox="0 0 56 14" aria-hidden="true"><path d="M2 7H46" stroke="currentColor" stroke-width="2.5"/><path d="M44 1L55 7L44 13Z" fill="currentColor"/></svg></div>`;
 const S=(n,t,d)=>`<div class="step"><img src="${n}.jpg" width="585" height="1170" alt="${t} 화면"><h3>${t}</h3><p>${d}</p></div>`;
-document.getElementById('f1').innerHTML=[S(1,'1. 시작','서비스 이름, 설명, 결과물 예시, 버튼이 한 화면에 있습니다.'),arrow('만들러<br>가기'),S(2,'2. 전체 / 월별','두 버튼과 미리보기가 있습니다.'),arrow('전체'),
-S(3,'2-1. 전체','연도, 한 해 키워드, 한 해 문구를 정합니다. 완료하면 2번으로 돌아갑니다.'),arrow('2번에서<br>월별'),
-`<div class="loop"><b>1월~12월 반복</b><div>${S(4,'2-2. 월별','갤러리에서 한 장 고르거나, 여러 장을 불러옵니다.')}${arrow('여러 장<br>불러오면')}${S(9,'2-2. 그 달 사진만','그 달에 찍은 사진 중에서 고릅니다.')}${arrow('사진<br>선택')}${S(5,'2-2. 고른 뒤','키워드를 적고 다음 달로 갑니다. 이전 달이나 메인으로도 갈 수 있습니다.')}</div></div>`].join('');
+document.getElementById('f1').innerHTML=[S(1,'1. 시작','서비스 이름, 설명, 결과물 예시, 버튼이 한 화면에 있습니다.'),arrow('만들러<br>가기'),S(2,'2. 메인','2026년, 월별, 갤러리 버튼과 미리보기가 있습니다.'),arrow('2026년'),
+S(3,'2-1. 2026년','연도, 한 해 키워드, 한 해 문구를 정합니다. 완료하면 2번으로 돌아갑니다.'),arrow('2번에서<br>갤러리'),S(10,'2-2. 갤러리','사진을 여러 장 가져와 달별로 보고 한 장씩 고릅니다.'),arrow('2번에서<br>월별'),
+`<div class="loop"><b>1월~12월 반복</b><div>${S(4,'2-3. 월별','사진을 여러 장 가져옵니다.')}${arrow('가져온<br>뒤')}${S(9,'2-3. 그 달 사진만','그 달에 찍은 사진 중에서 고릅니다. 다른 달 사진은 그 달에서 보입니다.')}${arrow('사진<br>선택')}${S(5,'2-3. 고른 뒤','키워드를 적고 다음 달로 갑니다. 이전 달이나 메인으로도 갈 수 있습니다.')}</div></div>`].join('');
 document.getElementById('f2').innerHTML=[S(6,'3. 한눈에 보기','고른 달과 문구를 확인합니다.'),arrow('프레임<br>고르기'),S(7,'4. 프레임 고르기','프레임과 비율을 고르고, 넣을 문구를 켜고 끕니다.'),arrow('완성하기'),S(8,'5. 완성','내려받거나 공유합니다.')].join('');
 }</script></body></html>

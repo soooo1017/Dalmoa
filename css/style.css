@@ -46,9 +46,9 @@ main{max-width:1112px;margin:auto;padding:24px 16px 120px}
 @media(orientation:landscape) and (max-height:520px){#start{display:grid;grid-template:1fr auto/1fr auto;max-width:760px;column-gap:40px}.about{align-self:end}#start button{grid-area:2/1;align-self:start;justify-self:center}.example{grid-area:1/2/3/3;width:calc((100dvh - 44px)*.5625);height:100%}}
 
 #hub{max-width:480px;margin:auto}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.two button{display:grid;gap:3px;padding:14px 12px;border-radius:12px;background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
-.two b{font-size:21px;line-height:1.2}.two span{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.three button{display:grid;gap:3px;padding:14px 6px;border-radius:12px;background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+.three b{font-size:20px;line-height:1.2}.three span{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hub h2{margin:22px 0 10px}#hubCanvas{max-height:calc(100dvh - 330px);min-height:300px;cursor:pointer}#hub .fine{margin-top:12px}
 
 #progress{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-bottom:20px}
@@ -60,12 +60,19 @@ main{max-width:1112px;margin:auto;padding:24px 16px 120px}
 #picked div{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 #monthNote{color:var(--soft)}
 
-#monthBody{display:flex;flex-direction:column}#pickBox>*+*{margin-top:10px}#load{width:100%}
+#monthBody{display:flex;flex-direction:column}#pickBox>*+*{margin-top:10px}
 #monthNote:not(:empty){margin:0 0 12px}
 #pool{margin-top:24px}.choosing #pool{order:-1;margin-top:0}
 .pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
 .pool button{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--empty);font-size:13px}
 .pool img{width:100%;height:100%;object-fit:cover}.pool [aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 6px var(--focus);z-index:1}
+#poolTitle[hidden]+.pool{display:none}
+.pool button{position:relative}.pool span{position:absolute;top:5px;left:5px;padding:1px 7px;border-radius:5px;background:var(--sel);color:var(--sel-ink);font-size:13px}
+.busy .pool button{opacity:1!important}
+#galleryLoad{width:100%;min-height:54px;margin-top:16px;font-size:17px}#galleryNote:not(:empty){margin-top:12px}
+#galleryList section{margin-top:26px}#galleryList>p{margin-top:24px}
+.ghead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.ghead h2{color:var(--hero);font-size:24px}.ghead span{font-size:14px;color:var(--soft)}
+#monthPick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#monthPick button{padding:0;border-color:var(--line)}#monthPick .has{background:var(--sel);border-color:var(--edge)}
 #undated{margin-top:16px}#undated summary{min-height:44px;padding:10px 0;font-weight:800;cursor:pointer}
 #pool .acts{margin-top:16px}
 #count{margin:4px 0 14px;color:var(--soft)}
