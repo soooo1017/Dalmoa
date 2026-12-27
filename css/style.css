@@ -41,12 +41,15 @@ main{max-width:1112px;margin:auto;padding:24px 16px 120px}
 #start{display:grid;grid-template:auto minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr);height:100vh;height:100dvh;color:#fff}
 .ask{background:#fff;color:var(--ink);text-align:center;padding:clamp(14px,2.8dvh,30px) 16px}.ask h1{font-size:clamp(25px,7vw,44px)}.ask p{margin-top:4px}
 .card{position:relative;overflow:hidden;background:var(--hero);padding:0 20px;display:flex;align-items:center}.card.next{background:var(--btn);padding-bottom:env(safe-area-inset-bottom,0px)}
-.card>div{position:relative;z-index:1;width:56%}.card h2{font-size:clamp(28px,8vw,40px)}.card p{margin:8px 0 18px;font-size:clamp(14px,3.9vw,18px);line-height:1.5}
+.card>div:first-child{position:relative;z-index:1;width:56%}.card h2{font-size:clamp(28px,8vw,40px)}.card p{margin:8px 0 18px;font-size:clamp(14px,3.9vw,18px);line-height:1.5}
 .btn{display:inline-grid;place-items:center;min-height:52px;padding:0 22px;border-radius:10px;font-weight:800;text-decoration:none;background:var(--btn);color:#fff}
 .card button,.card .btn{min-height:52px;padding:0 22px;border:0;border-radius:10px;font-size:18px;background:var(--hero-btn);color:var(--hero-btn-ink)}.card button::after,.card .btn::after{content:"";position:absolute;inset:-100vh -100vw}
-.card img{position:absolute;right:5%;top:0;bottom:0;margin:auto 0;width:35%;height:auto;border-radius:6px;box-shadow:0 10px 26px #0006;transform:rotate(4deg)}.next img{transform:rotate(-4deg)}
-@media(min-width:760px){#start{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}.ask{grid-column:1/3}.card{flex-direction:column;justify-content:flex-start;gap:3dvh;text-align:center;padding:clamp(18px,4.5dvh,48px) 20px 0!important}.card>div{width:auto}.card img{position:static;margin:0;width:min(62%,340px,(100dvh - 370px)*.5625);transform:none}}
-@media(orientation:landscape) and (max-height:520px){#start{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}.ask{grid-column:1/3;padding:8px}.ask h1{font-size:24px}.card{flex-direction:row;justify-content:flex-start;text-align:left;padding:0 20px!important}.card>div{width:58%}.card h2{font-size:26px}.card p{font-size:14px;margin:4px 0 12px}.card img{position:absolute;margin:auto 0;width:min(32%,(100dvh - 100px)*.5625)}}
+.card>img,.pair{position:absolute;right:5%;top:0;bottom:0;margin:auto 0;width:35%;height:auto;border-radius:6px;box-shadow:0 10px 26px #0006;transform:rotate(4deg)}
+/* 예산 예시는 스크랩북을 앞에, 영수증 모양 예산서를 뒤에 겹친다 */
+.card>.pair{aspect-ratio:9/16;box-shadow:none;transform:none}.pair img{position:absolute;height:auto}
+.pair img:first-child{width:80%;left:-13%;top:-3%;transform:rotate(-9deg)}.pair img:last-child{width:86%;right:-4%;bottom:-2%;border-radius:4px;box-shadow:0 8px 24px #0008;transform:rotate(4deg)}
+@media(min-width:760px){#start{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}.ask{grid-column:1/3}.card{flex-direction:column;justify-content:flex-start;gap:3dvh;text-align:center;padding:clamp(18px,4.5dvh,48px) 20px 0!important}.card>div:first-child{width:auto}.card>img,.card>.pair{position:relative;right:auto;margin:0;width:min(62%,340px,(100dvh - 370px)*.5625);transform:none}.pair img:first-child{top:5%;left:-16%}.pair img:last-child{width:82%;bottom:0;right:-10%}}
+@media(orientation:landscape) and (max-height:520px){#start{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}.ask{grid-column:1/3;padding:8px}.ask h1{font-size:24px}.card{flex-direction:row;justify-content:flex-start;text-align:left;padding:0 20px!important}.card>div:first-child{width:58%}.card h2{font-size:26px}.card p{font-size:14px;margin:4px 0 12px}.card>img,.card>.pair{position:absolute;right:5%;margin:auto 0;width:min(32%,(100dvh - 100px)*.5625)}}
 .then{margin-top:26px;padding:20px;background:var(--empty);border-radius:12px;text-align:center}.then b{font-size:20px;font-weight:800}.then .btn{margin-top:14px}
 
 #hub{max-width:480px;margin:auto}
