@@ -3,7 +3,7 @@ const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement
 const AREAS = ['일', '건강', '운동', '여행', '돈', '사랑', '가족', '친구', '배움', '취미', '쉼', '집'];
 const MAX = 10, MIN = 3;
 const YEAR = Core.defaultYear(new Date()) + 1; // 정산하는 해의 다음 해
-const state = { words: {}, style: 'scrap', color: Board.COLORS.크랜베리, chosen: [], own: [], slots: {} };
+const state = { words: {}, type: Type.blank(), style: 'scrap', color: Board.COLORS.크랜베리, chosen: [], own: [], slots: {} };
 const blank = () => ({ goal: '', img: null, thumb: null, crop: { x: 0.5, y: 0.5, zoom: 1 }, label: { x: null, y: null, size: 1 } });
 const slot = (name) => (state.slots[name] ||= { name, ...blank() });
 const items = () => state.chosen.map(slot);
@@ -12,7 +12,7 @@ const todo = (s) => !s.goal; // 목표가 아직 없는 칸
 // 기본 문구. 고친 것만 state.words에 담는다
 const DEFAULTS = (style) => ({ title: style === 'sheet' ? `${YEAR} 내년 예산서` : `${YEAR} 내년 예산`, line: '마음을 쓸 곳', total: '내 마음 전부', stamp: '승인' });
 const words = () => ({ ...DEFAULTS(state.style), ...state.words });
-const board = () => ({ ...words(), style: state.style, color: state.color, items: items() });
+const board = () => ({ ...words(), type: state.type, style: state.style, color: state.color, items: items() });
 let toastTimer;
 const toast = (t) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500); };
 
@@ -77,7 +77,7 @@ const drawBoard = () => {
   paint();
 };
 const pressed = (box, on) => [...box.children].forEach((b) => b.setAttribute('aria-pressed', b.value === on));
-$('styles').append(...Object.entries(Board.STYLES).map(([id, [name]]) => { const b = el('button', { type: 'button', value: id, textContent: name }); b.onclick = () => { state.style = id; pressed($('styles'), id); drawWords(); paint(); }; return b; }));
+$('styles').append(...Object.entries(Board.STYLES).map(([id, [name]]) => { const b = el('button', { type: 'button', value: id, textContent: name }); b.onclick = () => { state.style = id; pressed($('styles'), id); drawWords(); drawType(); paint(); }; return b; }));
 $('colors').append(...Object.entries(Board.COLORS).map(([name, c]) => { const b = el('button', { type: 'button', value: c, title: name }); b.setAttribute('aria-label', name); b.style.setProperty('--c', c); b.onclick = () => { state.color = c; pressed($('colors'), c); paint(); }; return b; }));
 pressed($('styles'), state.style); pressed($('colors'), state.color);
 const WORDS = ['title', 'line', 'total', 'stamp'];
@@ -87,10 +87,15 @@ const drawWords = () => {
   $('wordsReset').hidden = !Object.keys(state.words).length;
 };
 WORDS.forEach((k) => {
-  $(k).oninput = () => { state.words[k] = $(k).value.trim(); $('wordsReset').hidden = false; paint(); };
+  $(k).oninput = () => { state.words[k] = $(k).value.trim(); $('wordsReset').hidden = false; drawType(); paint(); };
   $(k).onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) $(k).blur(); };
 });
-$('wordsReset').onclick = () => { state.words = {}; drawWords(); paint(); };
+$('wordsReset').onclick = () => { state.words = {}; drawWords(); drawType(); paint(); };
+// 보드에 나오는 글자만 고를 수 있게 한다. 합계 글자는 늘 나온다
+const drawType = Type.panel($('type'), () => {
+  const w = words(), sheet = state.style === 'sheet';
+  return { type: state.type, fallback: Board.FONT[state.style], parts: [['title', '제목', true, w.title], ['line', '한마디', state.style === 'scrap', w.line], ['name', '영역 이름', true, 1], ['goal', '목표', true, 1], ['total', '합계', true, sheet], ['stamp', '도장', true, sheet && w.stamp]].filter((p) => p[3]).map((p) => p.slice(0, 3)) };
+}, () => paint());
 drawWords();
 $('canvas').onclick = (e) => {
   const r = $('canvas').getBoundingClientRect(), x = (e.clientX - r.left) * Board.W / r.width, y = (e.clientY - r.top) * Board.H / r.height;
@@ -200,6 +205,6 @@ $('save').onclick = async () => {
 // 아무것도 보관하지 않으므로, 저장 전에 닫으려 하면 한 번 묻는다
 addEventListener('beforeunload', (e) => { if (!saved && Object.values(state.slots).some(isFull)) { e.preventDefault(); e.returnValue = ''; } });
 
-const fonts = Promise.all([['500 20px Pretendard'], ['800 20px Pretendard'], ['400 20px Hand']].map(([f]) => document.fonts.load(f, '가a'))).catch(() => {});
+const fonts = Promise.all(['pretendard', 'pen'].map(Type.load)).catch(() => {});
 fonts.then(() => { if (!$('board').hidden) paint(); });
 show('areas');

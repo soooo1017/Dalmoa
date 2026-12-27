@@ -1,4 +1,4 @@
-@font-face{font-family:Pretendard;font-weight:500;src:url(../vendor/Pretendard-Medium.subset.woff2)}@font-face{font-family:Pretendard;font-weight:800;src:url(../vendor/Pretendard-ExtraBold.subset.woff2)}@font-face{font-family:Hand;src:url(../vendor/hand.subset.woff2)}
+@font-face{font-family:Pretendard;font-weight:500;src:url(../vendor/Pretendard-Medium.subset.woff2)}@font-face{font-family:Pretendard;font-weight:800;src:url(../vendor/Pretendard-ExtraBold.subset.woff2)}
 :root{color-scheme:light;--red:#8e0a1e;--green:#2e6f40;--blue:#add8e6;--ink:#24171a;--line:#d5dfe3}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 Pretendard,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}

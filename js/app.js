@@ -5,6 +5,7 @@
   const newState = () => ({
     year: Core.defaultYear(new Date()), keyword: '', phrase: '', style: 'full', ratio: '9:16',
     plans: {}, // { 사진 장수: 고른 배치 번호 }. 없으면 첫 번째
+    type: Type.blank(), // 글꼴과 글자 크기·굵기
     color: null, // 고르기 전에는 프레임마다 정해진 기본 색
     show: { keyword: true, phrase: true, months: true }, // 입력했어도 이미지에서 뺄 수 있다
     pool: [], // 가져온 사진. 월별과 갤러리가 함께 쓴다. { id, key, file, date, thumb }
@@ -58,7 +59,7 @@
   const planFor = (n) => Core.PLANS[n][state.plans[n] || 0];
   // moving: { 달: 영상의 한 장면 }. 있으면 대표 장면 대신 그린다
   const paint = (canvas, months, show, moving = {}) => Draw.render(canvas, {
-    year: state.year, style: state.style, ratio: state.ratio, color: state.color,
+    year: state.year, style: state.style, ratio: state.ratio, color: state.color, type: state.type,
     plan: planFor(months.length),
     keyword: show.keyword ? state.keyword.trim() : '', phrase: show.phrase ? state.phrase.trim() : '',
     items: months.map((i) => ({ ...item(i), ...(show.months ? {} : { keyword: '' }), ...moving[i] })),
@@ -570,12 +571,17 @@
     $('color').value = colorNow();
   };
   let painting = 0;
-  const setColor = (hex) => {
-    state.color = hex;
-    markColor();
+  const repaintSoon = () => {
     cancelAnimationFrame(painting);
     painting = requestAnimationFrame(() => { if (view.name === 'design') repaint(); });
   };
+  const setColor = (hex) => { state.color = hex; markColor(); repaintSoon(); };
+  // 이미지에 나오는 글자만 고를 수 있게 한다
+  const drawType = Type.panel($('type'), () => ({
+    type: state.type, fallback: 'pretendard',
+    parts: [['year', '연도', true], ['keyword', '한 해 키워드', false], ['phrase', '한 해 문구', false], ['months', '월별 글자', true]]
+      .filter(([k]) => k === 'year' || k === 'months' || (state.show[k] && state[k].trim())),
+  }), repaintSoon);
   $('customColor').before(...Draw.COLORS.map(([name, hex]) => {
     const btn = make('button', { type: 'button', value: hex, title: name });
     btn.style.background = hex;
@@ -626,6 +632,7 @@
       $(`${k}Edit`).hidden = !words[k];
       $(`${k}On`).checked = Boolean(words[k]) && state.show[k];
     }
+    drawType();
     repaint();
     $('thumbs').replaceChildren(...filled().map((i) => {
       const btn = make('button', { type: 'button' }, make('img', { src: state.months[i].photo.url, alt: '' }), make('span', { textContent: `${i + 1}월` }));
@@ -646,6 +653,7 @@
     $(`${k}Edit`).onclick = () => editWords(k);
     $(`${k}On`).onchange = (e) => {
       state.show[k] = e.target.checked;
+      drawType();
       if (!e.target.checked || hasWords(k)) { repaint(); return; }
       editWords(k);
     };
@@ -847,6 +855,6 @@
     const touched = filled().length || state.pool.length || state.keyword || state.phrase;
     if (touched && !saved) { e.preventDefault(); e.returnValue = ''; }
   });
-  Draw.fontsReady().then(() => { if (['hub', 'design'].includes(view.name)) show(view); });
+  Type.load('pretendard').catch(() => {}).then(() => { if (['hub', 'design'].includes(view.name)) show(view); });
   show(view);
 })();

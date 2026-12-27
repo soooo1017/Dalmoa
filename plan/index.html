@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="내년엔 어디에 마음을 쓸까요? 이루고 싶은 것들을 사진과 목표로 한 장에 담아보세요. 사진은 내 기기 밖으로 나가지 않아요.">
 <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="../css/type.css"><link rel="stylesheet" href="style.css"></head><body>
 <main id="areas" class="screen">
   <div class="body"><h1>내년엔 어디에<br>마음을 쓸까요?</h1><p>3개에서 10개까지 골라주세요.</p><div id="chips"></div>
   <form id="own"><label for="ownName">직접 추가</label><div><input id="ownName" maxlength="8" placeholder="예: 반려견" autocomplete="off" enterkeyhint="done"><button type="submit">추가</button></div></form></div>
@@ -23,6 +23,7 @@
       <div class="onlySheet"><label for="total">합계</label><input id="total" maxlength="18" autocomplete="off" enterkeyhint="done"></div>
       <div class="onlySheet"><label for="stamp">도장</label><input id="stamp" maxlength="4" autocomplete="off" enterkeyhint="done"></div>
       <button id="wordsReset" type="button">기본 문구로</button></fieldset>
+    <div id="type"></div>
     <p class="fine">사진은 이 기기 밖으로 나가지 않아요.</p></div></div>
   <div class="foot"><button type="button" data-to="areas">이전으로</button><button class="main" id="next" type="button"></button></div>
 </main>
@@ -43,4 +44,5 @@
 <input id="one" type="file" accept="image/*" hidden><input id="many" type="file" accept="image/*" multiple hidden>
 <div id="toast" role="alert" hidden></div>
 <script src="../js/core.js"></script>
+<script src="../js/type.js"></script>
 <script src="board.js"></script><script src="app.js"></script></body></html>

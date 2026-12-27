@@ -21,6 +21,7 @@
 
 ## 공통
 
+- 글꼴 8가지 중 하나를 골라 작품 전체에 씁니다. 연도, 문구, 목표 같은 글자 종류마다 굵기와 크기를 따로 정할 수 있습니다. 정산과 예산의 설정은 서로 별개입니다.
 - 서버가 없습니다. 사진은 기기 안에서만 처리되고, 창을 닫으면 아무것도 남지 않습니다.
 
 ## 실행
@@ -41,6 +42,7 @@ node --test
 | `js/draw.js` | 콜라주 그리기 |
 | `js/clip.js` | 영상의 촬영일 읽기, 3초 풀기, MP4로 묶기 |
 | `js/app.js` | 화면 동작 |
+| `js/type.js` | 글꼴 목록, 글자 쓰기, 글꼴 고르기 화면. 두 도구가 함께 쓴다 |
 | `plan/` | 내년예산. `board.js`가 보드를 그리고 `app.js`가 화면을 움직인다 |
 | `vendor/` | [exifr](https://github.com/MikeKovarik/exifr)(MIT), [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2(MIT), [Pretendard](https://github.com/orioncactus/pretendard)(OFL), 손글씨 글꼴(나눔손글씨 펜을 줄이고 이름을 바꾼 것, OFL) |
 | `docs/` | 기획안, 작업 계획안(초기안), 페이지 흐름도 |

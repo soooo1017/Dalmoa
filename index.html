@@ -8,6 +8,7 @@
 <title>올해정산 내년예산</title>
 <meta name="description" content="올 한 해는 어떠셨나요? 추억을 정산하고 내년 예산을 짜보세요! 열두 달 사진과 내년 목표를 한 장으로 모아 드려요. 사진은 내 기기 밖으로 나가지 않아요.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/type.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -114,6 +115,7 @@
         <div class="switch"><label for="phraseOn"><b>한 해 문구</b><small id="phraseVal"></small></label><button id="phraseEdit" type="button" class="link" aria-label="한 해 문구 고치기">고치기</button><input id="phraseOn" type="checkbox" role="switch" checked></div>
         <div class="switch"><label for="monthsOn"><b>월별 키워드</b><small id="monthsVal"></small></label><button id="monthsEdit" type="button" class="link" aria-label="월별 키워드 고치기">고치기</button><input id="monthsOn" type="checkbox" role="switch" checked></div>
       </fieldset>
+      <div id="type"></div>
       <p id="clipHint" class="fine" hidden>영상은 완성 화면에서 움직여요.</p>
       <div><h2>사진 위치</h2><p class="fine">사진을 누르면 위치와 크기를 맞출 수 있어요.</p><div id="thumbs"></div></div>
     </div>
@@ -171,6 +173,7 @@
 <script src="vendor/exifr.js"></script>
 <script src="js/core.js"></script>
 <script src="vendor/mp4-muxer.js"></script>
+<script src="js/type.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/clip.js"></script>
 <script src="js/app.js"></script>

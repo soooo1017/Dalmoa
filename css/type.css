@@ -1,0 +1,27 @@
+@font-face{font-family:"Hand";font-display:swap;src:url(../vendor/hand.subset.woff2) format("woff2")}
+@font-face{font-family:"Brush";font-display:swap;src:url(../vendor/fonts/brush.woff2) format("woff2")}
+@font-face{font-family:"Jua";font-display:swap;src:url(../vendor/fonts/jua.woff2) format("woff2")}
+@font-face{font-family:"Gaegu";font-weight:400;font-display:swap;src:url(../vendor/fonts/gaegu-400.woff2) format("woff2")}
+@font-face{font-family:"Gaegu";font-weight:700;font-display:swap;src:url(../vendor/fonts/gaegu-700.woff2) format("woff2")}
+@font-face{font-family:"Hahmlet";font-weight:500;font-display:swap;src:url(../vendor/fonts/hahmlet-500.woff2) format("woff2")}
+@font-face{font-family:"Hahmlet";font-weight:700;font-display:swap;src:url(../vendor/fonts/hahmlet-700.woff2) format("woff2")}
+@font-face{font-family:"Hahmlet";font-weight:900;font-display:swap;src:url(../vendor/fonts/hahmlet-900.woff2) format("woff2")}
+@font-face{font-family:"Black Han Sans";font-display:swap;src:url(../vendor/fonts/blackhan.woff2) format("woff2")}
+@font-face{font-family:"Yeon Sung";font-display:swap;src:url(../vendor/fonts/yeonsung.woff2) format("woff2")}
+/* 고르기 단추에는 그 이름 글자만 담은 작은 파일을 쓴다. 글꼴 전체는 골랐을 때 불러온다 */
+@font-face{font-family:"jua-name";font-display:swap;src:url(../vendor/fonts/jua-name.woff2) format("woff2")}
+@font-face{font-family:"hahmlet-name";font-display:swap;src:url(../vendor/fonts/hahmlet-name.woff2) format("woff2")}
+@font-face{font-family:"gaegu-name";font-display:swap;src:url(../vendor/fonts/gaegu-name.woff2) format("woff2")}
+@font-face{font-family:"pen-name";font-display:swap;src:url(../vendor/fonts/pen-name.woff2) format("woff2")}
+@font-face{font-family:"brush-name";font-display:swap;src:url(../vendor/fonts/brush-name.woff2) format("woff2")}
+@font-face{font-family:"blackhan-name";font-display:swap;src:url(../vendor/fonts/blackhan-name.woff2) format("woff2")}
+@font-face{font-family:"yeonsung-name";font-display:swap;src:url(../vendor/fonts/yeonsung-name.woff2) format("woff2")}
+.tFonts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tFonts button{min-height:52px;padding:0 6px;font-size:18px;font-weight:400;border-color:var(--line);font-synthesis:none}
+.tFonts [value=pretendard]{font-weight:800}.tFonts [value=pen],.tFonts [value=brush],.tFonts [value=gaegu]{font-size:22px}
+.tFonts+p:empty{display:none}.tFonts+p{margin-top:8px}
+.tParts{display:flex;flex-wrap:wrap;gap:8px}.tParts button{min-height:44px;padding:0 13px;border-radius:22px;border-color:var(--line);font-size:15px}
+.tLevels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.tLevels button{padding:0 4px;border-color:var(--line)}
+.tFonts [aria-pressed=true],.tParts [aria-pressed=true],.tLevels [aria-pressed=true]{background:#add8e6;border-color:#2e6f40}
+.tSize{display:flex;align-items:center;gap:10px;margin-top:8px}.tSize input{flex:1;min-width:0;height:44px;margin:0;accent-color:#2e6f40}.tSize b{width:46px;text-align:right;font-weight:800}
+button.tReset{border:0;background:none;padding:0 2px;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+button.tReset:disabled{opacity:.35}
