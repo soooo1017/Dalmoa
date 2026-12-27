@@ -153,7 +153,7 @@
     const running = Boolean(trimming);
     trimming = host && photo && photo.clip ? photo : null;
     $('trimmer').hidden = !trimming;
-    if (!trimming) { vid.pause(); vid.removeAttribute('src'); return; }
+    if (!trimming) { vid.pause(); vid.removeAttribute('src'); vid.removeAttribute('poster'); vid.load(); $('film').replaceChildren(); return; }
     const { clip } = trimming;
     if ($('trimmer').parentElement !== host) {
       if (host === $('picked')) $('pickedImg').after($('trimmer')); else host.append($('trimmer'));
@@ -191,6 +191,8 @@
       const url = URL.createObjectURL((await Clip.still(clip.file, clip.start)).blob);
       const img = await loadImage(url);
       if (clip.turn !== turn) { URL.revokeObjectURL(url); return; }
+      if (trimming === p) vid.poster = url;
+      if ($('pickedImg').src === p.url) $('pickedImg').src = url;
       URL.revokeObjectURL(p.url);
       Object.assign(p, { url, img });
       if (['hub', 'overview', 'design'].includes(view.name)) show(view);
@@ -285,6 +287,7 @@
     }, () => clip.turn)).catch(() => {});
   };
   const release = (p) => {
+    if (trimming === p) mountTrim(null); // 지우기 전에 화면에서 먼저 뗀다
     URL.revokeObjectURL(p.url);
     if (p.clip) { p.clip.turn = null; [p.clip.url, ...p.clip.film].forEach((u) => URL.revokeObjectURL(u)); }
   };
@@ -722,12 +725,14 @@
   const renderDone = async () => {
     const mine = view;
     const alive = () => view === mine;
-    for (const r of new Set([result, still])) if (r) URL.revokeObjectURL(r.url);
+    const old = new Set([result, still].filter(Boolean));
     result = still = null;
     $('resultImg').removeAttribute('src');
     $('resultImg').hidden = false;
     $('resultVid').hidden = true;
     $('resultVid').removeAttribute('src');
+    $('resultVid').load(); // 재생하던 영상을 놓은 다음에 지운다
+    old.forEach((r) => URL.revokeObjectURL(r.url));
     $('doneTitle').textContent = '완성했어요';
     $('saveMsg').textContent = '';
     $('download').disabled = true;
