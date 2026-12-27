@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 이 페이지는 외부로 어떤 요청도 보낼 수 없다 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
-<title>올해정산</title>
-<meta name="description" content="올 한 해는 어떠셨나요? 추억을 정산해보세요! 열두 달 사진을 한 장으로 모아 드려요. 사진은 내 기기 밖으로 나가지 않아요.">
+<title>올해정산 내년예산</title>
+<meta name="description" content="올 한 해는 어떠셨나요? 추억을 정산하고 내년 예산을 짜보세요! 열두 달 사진과 내년 목표를 한 장으로 모아 드려요. 사진은 내 기기 밖으로 나가지 않아요.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -18,9 +18,11 @@
 
 <main>
   <section id="start">
-    <div class="about"><h1>올해정산</h1><p>올 한 해는 어떠셨나요?<br>추억을 정산해보세요!</p></div>
-    <div class="example"><img src="img/sample.jpg" width="720" height="1280" alt="결과물 예시. 2026년 열두 달의 그림과 월별 키워드를 한 장에 모은 콜라주"></div>
-    <button type="button">정산하기</button>
+    <div class="ask"><h1>올해는 정산, 내년은 예산</h1><p>어떤 것부터 해볼까요?</p></div>
+    <div class="card"><div><h2>올해정산</h2><p>올 한 해는 어떠셨나요?<br>추억을 정산해보세요!</p><button type="button">정산하기</button></div>
+      <img src="img/sample.jpg" width="720" height="1280" alt="올해정산 예시. 열두 달의 그림과 월별 키워드를 한 장에 모은 콜라주"></div>
+    <div class="card next"><div><h2>내년예산</h2><p>내년엔 어디에 마음을 쓸까요?<br>목표로 예산을 짜보세요!</p><a class="btn" href="plan/index.html">예산 짜기</a></div>
+      <img src="img/sample-plan.jpg" width="720" height="1280" alt="내년예산 예시. 영역마다 사진과 목표를 적은 예산서"></div>
   </section>
 
   <section id="hub" hidden>
@@ -132,6 +134,7 @@
     <p id="saveHint" class="fine mid">사진 앱(갤러리)에 바로 넣으려면 이미지를 길게 눌러 저장하세요.</p>
     <p id="saveMsg" class="mid" role="status"></p>
     <div class="acts"><button id="share" type="button" hidden>공유하기</button><button id="stillSave" type="button" hidden>이미지로 저장</button></div>
+    <div class="then"><p>올해 정산이 끝났어요.<br><b>이제 내년 예산을 짜볼까요?</b></p><a class="btn" href="plan/index.html">예산 짜기</a></div>
     <nav class="bar"><button id="doneBack" type="button">이전으로</button><button id="download" type="button" class="main">내려받기</button></nav>
   </section>
 </main>

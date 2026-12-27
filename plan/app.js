@@ -1,0 +1,205 @@
+const $ = (id) => document.getElementById(id);
+const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const AREAS = ['일', '건강', '운동', '여행', '돈', '사랑', '가족', '친구', '배움', '취미', '쉼', '집'];
+const MAX = 10, MIN = 3;
+const YEAR = Core.defaultYear(new Date()) + 1; // 정산하는 해의 다음 해
+const state = { words: {}, style: 'scrap', color: Board.COLORS.크랜베리, chosen: [], own: [], slots: {} };
+const blank = () => ({ goal: '', img: null, thumb: null, crop: { x: 0.5, y: 0.5, zoom: 1 }, label: { x: null, y: null, size: 1 } });
+const slot = (name) => (state.slots[name] ||= { name, ...blank() });
+const items = () => state.chosen.map(slot);
+const isFull = (s) => Boolean(s.img || s.goal);
+const todo = (s) => !s.goal; // 목표가 아직 없는 칸
+// 기본 문구. 고친 것만 state.words에 담는다
+const DEFAULTS = (style) => ({ title: style === 'sheet' ? `${YEAR} 내년 예산서` : `${YEAR} 내년 예산`, line: '마음을 쓸 곳', total: '내 마음 전부', stamp: '승인' });
+const words = () => ({ ...DEFAULTS(state.style), ...state.words });
+const board = () => ({ ...words(), style: state.style, color: state.color, items: items() });
+let toastTimer;
+const toast = (t) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500); };
+
+// ---------- 화면 이동 ----------
+const show = (name) => {
+  if (state.chosen.length < MIN) name = 'areas';
+  $('toast').hidden = true;
+  document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== name; });
+  if (name === 'areas') drawChips();
+  if (name === 'board') drawBoard();
+  if (name === 'finish') finish();
+};
+const go = (name) => { moved = true; history.pushState({ name }, ''); show(name); };
+onpopstate = (e) => { if ($('fill').open) $('fill').close(); show((e.state && e.state.name) || 'areas'); };
+history.replaceState({ name: 'areas' }, '');
+document.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => go(b.dataset.to); });
+// 다른 화면에서 막 들어온 것이면 그 화면으로 돌아간다. 정산을 끝내고 온 경우 완성한 콜라주가 그대로 남아 있을 수 있다
+let moved = false;
+$('home').onclick = () => { if (!moved && document.referrer && history.length > 1) history.back(); else location.href = '../index.html'; };
+$('toBoard').onclick = () => go('board');
+// 빈 곳을 누르면 키패드를 내린다
+document.addEventListener('pointerdown', (e) => { const a = document.activeElement; if (a && a.matches('input') && !e.target.closest('button,input,label,a')) a.blur(); });
+
+// ---------- 영역 고르기 ----------
+const drawChips = () => {
+  $('chips').replaceChildren(...[...AREAS, ...state.own].map((name) => {
+    const b = el('button', { type: 'button', textContent: name });
+    b.setAttribute('aria-pressed', state.chosen.includes(name));
+    b.onclick = () => {
+      if (state.chosen.includes(name)) state.chosen = state.chosen.filter((n) => n !== name);
+      else if (state.chosen.length >= MAX) return toast('10개까지 고를 수 있어요. 하나를 빼고 골라주세요.');
+      else state.chosen.push(name);
+      b.setAttribute('aria-pressed', state.chosen.includes(name)); count();
+    };
+    return b;
+  }));
+  count();
+};
+const count = () => { const n = state.chosen.length; $('toBoard').disabled = n < MIN; $('toBoard').textContent = n < MIN ? `${MIN - n}개 더 골라주세요` : `${n}개로 시작하기`; };
+$('own').onsubmit = (e) => {
+  e.preventDefault(); const name = $('ownName').value.trim(); if (!name) return;
+  if (!AREAS.includes(name) && !state.own.includes(name)) state.own.push(name);
+  if (!state.chosen.includes(name)) { if (state.chosen.length >= MAX) toast('추가했어요. 10개까지만 고를 수 있어서 아직 선택되지 않았어요.'); else state.chosen.push(name); }
+  $('ownName').value = ''; $('ownName').blur(); drawChips();
+};
+
+// ---------- 보드 ----------
+let cells = [], frame = 0;
+const paint = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { cells = Board.render($('canvas'), board(), { scale: 0.7, guide: true }); }); };
+const drawBoard = () => {
+  const list = items(), empty = list.find(todo), n = list.filter((s) => !todo(s)).length;
+  $('ask').textContent = empty ? (empty.img ? `${empty.name} 목표를 적어주세요` : `${empty.name} 칸을 채워주세요`) : '모든 칸을 채웠어요';
+  $('left').textContent = empty ? `${list.length}칸 중 ${n}칸 채움. 칸을 누르면 사진과 목표를 넣을 수 있어요.` : '칸을 누르면 언제든 고칠 수 있어요.';
+  $('next').textContent = empty ? (empty.img ? `${empty.name} 목표 적기` : `${empty.name} 채우기`) : '보드 완성하기';
+  $('next').onclick = () => (empty ? openFill(empty) : go('finish'));
+  $('slots').replaceChildren(...list.map((s) => {
+    const pic = el('span', { textContent: s.img ? '' : isFull(s) ? '글' : '+' }); if (s.img) pic.style.backgroundImage = `url(${s.thumb})`;
+    const b = el('button', { type: 'button', className: s === empty ? 'now' : '' }, pic, s.name); b.setAttribute('aria-label', `${s.name} ${isFull(s) ? '고치기' : '채우기'}`); b.onclick = () => openFill(s); return b;
+  }));
+  $('skip').hidden = !empty || !list.some(isFull);
+  $('bulk').hidden = !list.some((s) => !s.img);
+  paint();
+};
+const pressed = (box, on) => [...box.children].forEach((b) => b.setAttribute('aria-pressed', b.value === on));
+$('styles').append(...Object.entries(Board.STYLES).map(([id, [name]]) => { const b = el('button', { type: 'button', value: id, textContent: name }); b.onclick = () => { state.style = id; pressed($('styles'), id); drawWords(); paint(); }; return b; }));
+$('colors').append(...Object.entries(Board.COLORS).map(([name, c]) => { const b = el('button', { type: 'button', value: c, title: name }); b.setAttribute('aria-label', name); b.style.setProperty('--c', c); b.onclick = () => { state.color = c; pressed($('colors'), c); paint(); }; return b; }));
+pressed($('styles'), state.style); pressed($('colors'), state.color);
+const WORDS = ['title', 'line', 'total', 'stamp'];
+const drawWords = () => {
+  const w = words(); WORDS.forEach((k) => { $(k).value = w[k]; });
+  document.querySelectorAll('.onlySheet').forEach((d) => { d.hidden = state.style !== 'sheet'; });
+  $('wordsReset').hidden = !Object.keys(state.words).length;
+};
+WORDS.forEach((k) => {
+  $(k).oninput = () => { state.words[k] = $(k).value.trim(); $('wordsReset').hidden = false; paint(); };
+  $(k).onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) $(k).blur(); };
+});
+$('wordsReset').onclick = () => { state.words = {}; drawWords(); paint(); };
+drawWords();
+$('canvas').onclick = (e) => {
+  const r = $('canvas').getBoundingClientRect(), x = (e.clientX - r.left) * Board.W / r.width, y = (e.clientY - r.top) * Board.H / r.height;
+  const i = cells.findIndex((c) => { const h = c.hit || c; return x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h; });
+  if (i >= 0) openFill(items()[i]);
+};
+
+// ---------- 사진: 기기 안에서만 읽는다 ----------
+const load = async (file) => {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const small = (max) => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = el('canvas', { width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k)) }); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; };
+    return { img: small(1800), thumb: small(160).toDataURL('image/jpeg', 0.8) };
+  } finally { URL.revokeObjectURL(url); }
+};
+const put = async (s, file) => { try { Object.assign(s, await load(file), { crop: { x: 0.5, y: 0.5, zoom: 1 } }); return true; } catch { return false; } };
+$('skip').onclick = () => go('finish');
+$('bulk').onclick = () => $('many').click();
+$('many').onchange = async () => {
+  const files = [...$('many').files]; $('many').value = ''; const free = items().filter((s) => !s.img); let bad = 0, i = 0;
+  for (const f of files) { if (i >= free.length) break; if (await put(free[i], f)) i++; else bad++; }
+  drawBoard();
+  if (bad) toast(`열 수 없는 사진 ${bad}장은 뺐어요.`); else if (files.length > free.length) toast(`빈칸 ${free.length}개만큼만 넣었어요.`);
+};
+
+// ---------- 칸 채우기 ----------
+let now = null;
+// 보드에서 이 칸만 잘라 그대로 보여준다. 보드와 언제나 똑같이 보인다
+const cellNow = () => cells[state.chosen.indexOf(now.name)];
+const movable = () => state.style !== 'sheet' && isFull(now);
+let cropFrame = 0;
+const drawCropSoon = () => { cancelAnimationFrame(cropFrame); cropFrame = requestAnimationFrame(() => { if (now) drawCrop(); }); };
+const drawCrop = () => {
+  const c = $('crop'), old = cellNow(); if (!old) return;
+  const k = 800 / Math.max(old.w, old.h);
+  cells = Board.render(c, board(), { scale: k, guide: true, part: old });
+  const cell = cellNow(), l = cell.label;
+  if (movable() && l) { const ctx = c.getContext('2d'); ctx.setLineDash([10, 8]); ctx.lineWidth = 3 / k * 1.2; ctx.strokeStyle = '#fff'; ctx.strokeRect(l.x - 6, l.y - 6, l.w + 12, l.h + 12); ctx.lineDashOffset = 9; ctx.strokeStyle = '#8e0a1e'; ctx.strokeRect(l.x - 6, l.y - 6, l.w + 12, l.h + 12); }
+  $('pick').textContent = now.img ? '사진 바꾸기' : '사진 고르기'; $('zoomRow').hidden = !now.img; $('sizeRow').hidden = !movable();
+  $('labelReset').hidden = !movable() || (now.label.x == null && now.label.y == null && now.label.size === 1);
+  $('tip').textContent = state.style === 'sheet' ? (now.img ? '사진을 끌어 옮길 수 있어요. 글자 자리는 스크랩북과 꽉 찬 사진에서 바꿀 수 있어요.' : '사진과 목표를 넣어주세요.') : movable() ? `점선 안의 글자를 끌면 글자가${now.img ? ', 사진을 끌면 사진이' : ''} 움직여요.` : '사진과 목표를 넣어주세요.';
+};
+const following = () => { const list = items(), i = list.indexOf(now); return [...list.slice(i + 1), ...list.slice(0, i)].find(todo); };
+const openFill = (s) => {
+  cancelAnimationFrame(frame); cells = Board.render($('canvas'), board(), { scale: 0.7, guide: true });
+  now = s; $('fName').textContent = s.name; $('goal').value = s.goal; $('zoom').value = s.crop.zoom; $('size').value = s.label.size;
+  drawCrop(); label(); if (!$('fill').open) $('fill').showModal(); document.querySelector('.scroll').scrollTop = 0;
+};
+const label = () => { const n = following(); $('nextSlot').textContent = n ? `다음 칸: ${n.name}` : '완료'; };
+$('goal').oninput = () => { now.goal = $('goal').value.trim(); drawCropSoon(); };
+$('fForm').onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); if (!e.isComposing) e.target.blur(); } };
+$('pick').onclick = () => $('one').click();
+$('one').onchange = async () => { const f = $('one').files[0], s = now; $('one').value = ''; if (!f) return; if (!await put(s, f)) return toast('이 사진은 열 수 없어요. 다른 사진을 골라주세요.'); if (now === s) { $('zoom').value = 1; drawCrop(); } drawBoard(); };
+$('zoom').oninput = () => { now.crop.zoom = Number($('zoom').value); drawCropSoon(); };
+$('size').oninput = () => { now.label.size = Number($('size').value); drawCropSoon(); };
+$('labelReset').onclick = () => { now.label = blank().label; $('size').value = 1; drawCrop(); };
+// 글자의 지금 자리를 칸 안의 0~1 위치로 바꾼다
+const labelAt = () => { const l = cellNow().label; const f = (p, from, room) => (room < 1 ? 0.5 : (p - from) / room); return { x: f(l.x, l.from.x, l.room.x), y: f(l.y, l.from.y, l.room.y), room: l.room }; };
+const clamp = (v) => Math.min(1, Math.max(0, v));
+let drag = null;
+$('crop').onpointerdown = (e) => {
+  if (!isFull(now)) return;
+  const c = $('crop'), r = c.getBoundingClientRect(), cell = cellNow(), k = cell.w / r.width, l = cell.label;
+  const x = cell.x + (e.clientX - r.left) * k, y = cell.y + (e.clientY - r.top) * k, m = 8 * k; // 잡기 쉽게 조금 넓게
+  const onLabel = movable() && l && x > l.x - m && x < l.x + l.w + m && y > l.y - m && y < l.y + l.h + m;
+  if (!onLabel && !now.img) return;
+  drag = { x: e.clientX, y: e.clientY, k, w: r.width, h: r.height, label: onLabel ? labelAt() : null, crop: { ...now.crop } }; c.setPointerCapture(e.pointerId);
+};
+$('crop').onpointermove = (e) => {
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (drag.label) { const { x, y, room } = drag.label; now.label.x = room.x < 1 ? x : clamp(x + dx * drag.k / room.x); now.label.y = room.y < 1 ? y : clamp(y + dy * drag.k / room.y); }
+  else {
+    const k = Math.max(drag.w / now.img.width, drag.h / now.img.height) * now.crop.zoom, at = (start, d, room) => (room < 1 ? start : clamp(start - d / room));
+    now.crop.x = at(drag.crop.x, dx, now.img.width * k - drag.w); now.crop.y = at(drag.crop.y, dy, now.img.height * k - drag.h);
+  }
+  drawCropSoon();
+};
+$('crop').onpointerup = $('crop').onpointercancel = () => { drag = null; };
+$('crop').onclick = () => { if (!isFull(now)) $('one').click(); };
+$('crop').onkeydown = (e) => {
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !movable()) return;
+  e.preventDefault(); const l = labelAt(); now.label.x = clamp(l.x + d[0] * 0.05); now.label.y = clamp(l.y + d[1] * 0.05); drawCrop();
+};
+$('clear').onclick = () => { Object.assign(now, blank()); openFill(now); };
+$('nextSlot').onclick = () => { const n = following(); if (n) { drawBoard(); openFill(n); } else $('fill').close(); };
+$('fill').onclose = () => { now = null; drawBoard(); };
+
+// ---------- 완성 ----------
+let result = null;
+const finish = async () => {
+  $('note').textContent = isApple ? "열리는 창에서 '이미지 저장'을 누르면 사진 앱에 들어가요." : ''; saved = false; await fonts; const c = el('canvas'); Board.render(c, board());
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.93));
+  if (result) URL.revokeObjectURL(result.url); result = { blob, url: URL.createObjectURL(blob) }; $('result').src = result.url;
+};
+// 아이폰은 내려받으면 파일 앱에 들어가므로, 사진 앱에 넣을 수 있는 공유 창을 연다. 아이패드는 Mac으로 표시된다
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+let saved = false;
+$('save').onclick = async () => {
+  if (!result) return; const name = `내년예산-${YEAR}.jpg`, file = new File([result.blob], name, { type: 'image/jpeg' });
+  if (isApple && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); saved = true; return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  saved = true; const a = el('a', { href: result.url, download: name }); document.body.append(a); a.click(); a.remove();
+  $('note').textContent = '저장이 시작되지 않으면 위 이미지를 길게 눌러 저장하세요.';
+};
+// 아무것도 보관하지 않으므로, 저장 전에 닫으려 하면 한 번 묻는다
+addEventListener('beforeunload', (e) => { if (!saved && Object.values(state.slots).some(isFull)) { e.preventDefault(); e.returnValue = ''; } });
+
+const fonts = Promise.all([['500 20px Pretendard'], ['800 20px Pretendard'], ['400 20px Hand']].map(([f]) => document.fonts.load(f, '가a'))).catch(() => {});
+fonts.then(() => { if (!$('board').hidden) paint(); });
+show('areas');

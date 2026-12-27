@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><!-- 이 페이지는 외부로 어떤 요청도 보낼 수 없다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>내년예산</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="내년엔 어디에 마음을 쓸까요? 이루고 싶은 것들을 사진과 목표로 한 장에 담아보세요. 사진은 내 기기 밖으로 나가지 않아요.">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css"></head><body>
+<main id="areas" class="screen">
+  <div class="body"><h1>내년엔 어디에<br>마음을 쓸까요?</h1><p>3개에서 10개까지 골라주세요.</p><div id="chips"></div>
+  <form id="own"><label for="ownName">직접 추가</label><div><input id="ownName" maxlength="8" placeholder="예: 반려견" autocomplete="off" enterkeyhint="done"><button type="submit">추가</button></div></form></div>
+  <div class="foot"><button type="button" id="home">이전으로</button><button class="main" id="toBoard" type="button"></button></div>
+</main>
+<main id="board" class="screen" hidden>
+  <div class="body two"><div id="view"><canvas id="canvas" role="img" aria-label="보드 미리보기. 칸을 누르면 채울 수 있어요"></canvas></div>
+  <div id="side"><h1 id="ask"></h1><p id="left"></p><div id="slots"></div>
+    <button id="bulk" type="button">사진 한꺼번에 넣기</button><button id="skip" type="button">이대로 완성하기</button>
+    <fieldset><legend>모양</legend><div id="styles"></div></fieldset>
+    <fieldset><legend>색상</legend><div id="colors"></div></fieldset>
+    <fieldset id="words"><legend>문구</legend><p class="fine">지우면 보드에서도 빠져요.</p>
+      <label for="title">제목</label><input id="title" maxlength="18" autocomplete="off" enterkeyhint="done">
+      <label for="line">한마디</label><input id="line" maxlength="28" autocomplete="off" enterkeyhint="done">
+      <div class="onlySheet"><label for="total">합계</label><input id="total" maxlength="18" autocomplete="off" enterkeyhint="done"></div>
+      <div class="onlySheet"><label for="stamp">도장</label><input id="stamp" maxlength="4" autocomplete="off" enterkeyhint="done"></div>
+      <button id="wordsReset" type="button">기본 문구로</button></fieldset>
+    <p class="fine">사진은 이 기기 밖으로 나가지 않아요.</p></div></div>
+  <div class="foot"><button type="button" data-to="areas">이전으로</button><button class="main" id="next" type="button"></button></div>
+</main>
+<main id="finish" class="screen" hidden>
+  <div class="body center"><h1>내년 예산이 나왔어요</h1><img id="result" alt="완성한 내년예산 보드"><p id="note" role="status"></p><a href="../index.html">첫 화면으로</a></div>
+  <div class="foot"><button type="button" data-to="board">이전으로</button><button class="main" id="save" type="button">이미지 저장</button></div>
+</main>
+<dialog id="fill" aria-labelledby="fName"><form method="dialog" id="fForm">
+  <div class="top"><h2 id="fName"></h2><button type="submit" value="close">닫기</button></div>
+  <div class="scroll"><div id="shot"><canvas id="crop" tabindex="0" role="img" aria-label="이 칸의 미리보기. 화살표 키로 글자를 옮길 수 있어요"></canvas></div>
+    <p id="tip" class="fine"></p><button id="pick" type="button"></button>
+    <label for="goal">목표</label><input id="goal" maxlength="30" autocomplete="off" enterkeyhint="done">
+    <label class="zoom" id="sizeRow"><span>글자 크기</span><input id="size" type="range" min="0.6" max="2" step="0.02"></label>
+    <label class="zoom" id="zoomRow"><span>사진 크기</span><input id="zoom" type="range" min="1" max="3" step="0.02"></label>
+    <button id="labelReset" type="button">글자 자리 처음대로</button></div>
+  <div class="foot"><button type="button" id="clear">비우기</button><button class="main" type="button" id="nextSlot"></button></div>
+</form></dialog>
+<input id="one" type="file" accept="image/*" hidden><input id="many" type="file" accept="image/*" multiple hidden>
+<div id="toast" role="alert" hidden></div>
+<script src="../js/core.js"></script>
+<script src="board.js"></script><script src="app.js"></script></body></html>
