@@ -24,11 +24,24 @@
     return m && makeDate(...m.slice(1));
   };
 
+  // MP4·MOV의 moov 상자. 아이폰은 찍은 곳의 시각을 글자로 남기고, 나머지는 1904년부터 센 초로 남긴다
+  const parseMovieDate = (view) => {
+    const text = new TextDecoder('latin1').decode(view);
+    const apple = text.includes('com.apple.quicktime.creationdate') && /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.exec(text);
+    if (apple) return parseExifDate(apple[0]);
+    const at = text.indexOf('mvhd');
+    if (at < 0 || at + 16 > view.byteLength) return null;
+    const seconds = view.getUint8(at + 4) === 1 ? Number(view.getBigUint64(at + 8)) : view.getUint32(at + 8);
+    if (!seconds) return null;
+    const d = new Date((seconds - 2082844800) * 1000);
+    return makeDate(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds());
+  };
+
   // 고른 달과 찍은 달이 다르면 알려준다. 막지는 않는다
-  const dateNote = (date, year, month) => {
+  const dateNote = (date, year, month, noun = '사진') => {
     if (!date || (date.year === year && date.month === month)) return '';
     const when = date.year === year ? `${date.month + 1}월` : `${date.year}년 ${date.month + 1}월`;
-    return `${when}에 찍은 사진이에요. 그대로 넣어도 괜찮아요.`;
+    return `${when}에 찍은 ${noun}이에요. 그대로 넣어도 괜찮아요.`;
   };
 
   // 바탕색 위에서 더 잘 읽히는 글자색
@@ -81,5 +94,5 @@
     return { sx: (iw - sw) * crop.x, sy: (ih - sh) * crop.y, sw, sh, scale };
   };
 
-  return { defaultYear, parseExifDate, parseNameDate, dateNote, takenIn, contrast, inkOn, chooseRows, layout, cropRect };
+  return { defaultYear, parseExifDate, parseNameDate, parseMovieDate, dateNote, takenIn, contrast, inkOn, chooseRows, layout, cropRect };
 });

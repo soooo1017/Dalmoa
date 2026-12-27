@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 이 페이지는 외부로 어떤 요청도 보낼 수 없다 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
 <title>올해정산</title>
 <meta name="description" content="올 한 해는 어떠셨나요? 추억을 정산해보세요! 열두 달 사진을 한 장으로 모아 드려요. 사진은 내 기기 밖으로 나가지 않아요.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
@@ -54,7 +54,10 @@
         <button id="pick" type="button"><em aria-hidden="true">+</em><span id="pickText"></span></button>
         <p id="pickHint" class="fine"></p>
       </div>
-      <div id="picked" hidden><img id="pickedImg" alt=""><div><button id="removePhoto" type="button">빼기</button></div></div>
+      <div id="picked" hidden><img id="pickedImg" alt=""><video id="pickedVid" muted playsinline hidden></video>
+        <div id="trim" hidden><label for="trimAt">어느 3초를 쓸까요? <span id="trimText"></span></label><input id="trimAt" type="range" min="0" step="0.1"></div>
+        <p id="trimAll" class="fine" hidden></p>
+        <div class="tools"><button id="removePhoto" type="button">빼기</button></div></div>
       <div class="field" id="kwBox"><label id="monthKwLabel" for="monthKw"></label><input id="monthKw" type="text" maxlength="8" placeholder="예: 새 출발" autocomplete="off"></div>
       <section id="pool" hidden>
         <h2 id="poolTitle"></h2>
@@ -68,7 +71,7 @@
 
   <section id="gallery" class="narrow" hidden>
     <h1>갤러리</h1>
-    <p class="fine">사진을 한 번에 가져오면 찍은 달별로 모아 드려요. 달마다 한 장씩 골라 주세요.</p>
+    <p class="fine">사진과 영상을 한 번에 가져오면 찍은 달별로 모아 드려요. 달마다 한 장씩 골라 주세요.</p>
     <button id="galleryLoad" type="button"></button>
     <p id="galleryNote" role="status"></p>
     <div id="galleryList"></div>
@@ -103,6 +106,7 @@
         <div class="switch"><label for="phraseOn"><b>한 해 문구</b><small id="phraseVal"></small></label><button id="phraseEdit" type="button" class="link" aria-label="한 해 문구 고치기">고치기</button><input id="phraseOn" type="checkbox" role="switch" checked></div>
         <div class="switch"><label for="monthsOn"><b>월별 키워드</b><small id="monthsVal"></small></label><button id="monthsEdit" type="button" class="link" aria-label="월별 키워드 고치기">고치기</button><input id="monthsOn" type="checkbox" role="switch" checked></div>
       </fieldset>
+      <p id="clipHint" class="fine" hidden>영상은 완성 화면에서 움직여요.</p>
       <div><h2>사진 위치</h2><p class="fine">사진을 누르면 위치와 크기를 맞출 수 있어요.</p><div id="thumbs"></div></div>
     </div>
     <nav class="bar"><button id="designBack" type="button">이전으로</button><button id="toDone" type="button" class="main">완성하기</button></nav>
@@ -116,16 +120,17 @@
   </section>
 
   <section id="done" class="narrow" hidden>
-    <h1>완성했어요</h1>
+    <h1 id="doneTitle">완성했어요</h1>
     <img id="resultImg" class="sheet" alt="완성된 콜라주">
+    <video id="resultVid" class="sheet" aria-label="완성된 움직이는 콜라주" autoplay loop muted playsinline hidden></video>
     <p id="saveHint" class="fine mid">사진 앱(갤러리)에 바로 넣으려면 이미지를 길게 눌러 저장하세요.</p>
     <p id="saveMsg" class="mid" role="status"></p>
-    <button id="share" type="button" hidden>공유하기</button>
+    <div class="acts"><button id="share" type="button" hidden>공유하기</button><button id="stillSave" type="button" hidden>이미지로 저장</button></div>
     <nav class="bar"><button id="doneBack" type="button">이전으로</button><button id="download" type="button" class="main">내려받기</button></nav>
   </section>
 </main>
 
-<input id="files" type="file" accept="image/*" multiple hidden>
+<input id="files" type="file" accept="image/*,video/*" multiple hidden>
 
 <dialog id="cropDlg" aria-labelledby="cropTitle">
   <div class="dhead"><h2 id="cropTitle"></h2><button type="button" data-close>완료</button></div>
@@ -150,7 +155,9 @@
 
 <script src="vendor/exifr.js"></script>
 <script src="js/core.js"></script>
+<script src="vendor/mp4-muxer.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/clip.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

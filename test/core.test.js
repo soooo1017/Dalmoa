@@ -22,6 +22,15 @@ test('고른 달과 찍은 달이 다를 때만 알려준다', () => {
   assert.match(C.dateNote(d, 2026, 0), /^5월에/);
   assert.match(C.dateNote(d, 2025, 4), /^2026년 5월에/);
 });
+test('영상의 촬영일을 읽는다', () => {
+  const view = (s) => { const b = Buffer.from(s, 'latin1'); return new DataView(b.buffer, b.byteOffset, b.length); };
+  assert.equal(C.parseMovieDate(view('moov..com.apple.quicktime.creationdate..data2026-03-31T23:50:00+0900')).month, 2);
+  const secs = Buffer.alloc(4); secs.writeUInt32BE(Date.UTC(2026, 6, 15, 12) / 1000 + 2082844800);
+  const d = C.parseMovieDate(view('xxxxmvhd\0\0\0\0' + secs.toString('latin1') + '........'));
+  assert.deepEqual([d.year, d.month], [2026, 6]);
+  assert.equal(C.parseMovieDate(view('xxxxmvhd\0\0\0\0\0\0\0\0........')), null);
+  assert.equal(C.parseMovieDate(view('nothing')), null);
+});
 test('어떤 바탕색이든 글자가 읽힌다', () => {
   assert.equal(C.inkOn('#8e0a1e', '#24171a'), '#ffffff');
   assert.equal(C.inkOn('#add8e6', '#24171a'), '#24171a');

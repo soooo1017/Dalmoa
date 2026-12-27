@@ -3,6 +3,7 @@
 열두 달의 사진을 한 장에 모아 한 해를 돌아보는 웹입니다.
 
 - 1월부터 12월까지 한 달씩 사진을 고르고 키워드를 적습니다. 사진을 여러 장 가져오면 찍은 달별로 나눠, 월별 화면과 갤러리 화면에서 똑같이 보여줍니다. 찍은 달이 다르면 알려줍니다.
+- 사진 대신 영상도 넣을 수 있습니다. 3초를 골라 넣으면 그 칸이 움직이는 3초짜리 영상(MP4)으로 저장됩니다. 소리는 들어가지 않습니다.
 - 사진이 없는 달은 빼고 나머지로 빈칸 없이 채웁니다.
 - 한 해 키워드, 한 해 문구, 월별 키워드는 각각 선택입니다.
 - 서버가 없습니다. 사진은 기기 안에서만 처리되고, 창을 닫으면 아무것도 남지 않습니다.
@@ -23,6 +24,7 @@ node --test
 |---|---|
 | `js/core.js` | 촬영일 해석과 안내, 콜라주 칸 계산 |
 | `js/draw.js` | 콜라주 그리기 |
+| `js/clip.js` | 영상의 촬영일 읽기, 3초 풀기, MP4로 묶기 |
 | `js/app.js` | 화면 동작 |
-| `vendor/` | [exifr](https://github.com/MikeKovarik/exifr)(MIT), [Pretendard](https://github.com/orioncactus/pretendard)(OFL) |
+| `vendor/` | [exifr](https://github.com/MikeKovarik/exifr)(MIT), [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2(MIT), [Pretendard](https://github.com/orioncactus/pretendard)(OFL) |
 | `docs/` | 기획안, 작업 계획안(초기안), 페이지 흐름도 |

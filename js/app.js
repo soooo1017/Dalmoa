@@ -27,6 +27,8 @@
   // ---------- 화면 이동. 브라우저의 뒤로 가기도 단계별로 움직인다 ----------
   const show = (next) => {
     view = next;
+    if (view.name !== 'month') $('pickedVid').pause();
+    if (view.name !== 'done') $('resultVid').pause();
     for (const v of VIEWS) $(v).hidden = v !== view.name;
     $('reset').hidden = view.name === 'start';
     document.body.dataset.view = view.name;
@@ -51,10 +53,11 @@
     const { photo: p, keyword } = state.months[i];
     return { month: i, img: p && p.img, w: p && p.w, h: p && p.h, crop: p && p.crop, keyword: keyword.trim() };
   };
-  const paint = (canvas, months, show) => Draw.render(canvas, {
+  // moving: { 달: 영상의 한 장면 }. 있으면 대표 장면 대신 그린다
+  const paint = (canvas, months, show, moving = {}) => Draw.render(canvas, {
     year: state.year, style: state.style, ratio: state.ratio, color: state.color,
     keyword: show.keyword ? state.keyword.trim() : '', phrase: show.phrase ? state.phrase.trim() : '',
-    items: months.map((i) => (show.months ? item(i) : { ...item(i), keyword: '' })),
+    items: months.map((i) => ({ ...item(i), ...(show.months ? {} : { keyword: '' }), ...moving[i] })),
   });
   const cellAt = (canvas, e) => {
     const r = canvas.getBoundingClientRect();
@@ -104,6 +107,59 @@
   $('yearDone').onclick = () => go(view.back);
   $('yearBack').onclick = () => go(view.back);
 
+  // ---------- 영상에서 쓸 3초 고르기 ----------
+  const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const renderTrim = (clip) => {
+    const v = $('pickedVid');
+    $('pickedImg').hidden = Boolean(clip);
+    v.hidden = !clip;
+    const long = Boolean(clip) && clip.duration > Clip.SECONDS + 0.1;
+    $('trim').hidden = !long;
+    $('trimAll').hidden = !clip || long;
+    if (!clip) { v.pause(); v.removeAttribute('src'); return; }
+    $('trimAll').textContent = '3초보다 짧은 영상은 처음부터 되풀이해요.';
+    $('trimAt').max = Math.max(0, clip.duration - Clip.SECONDS).toFixed(1);
+    $('trimAt').value = clip.start;
+    $('trimText').textContent = `${clock(clip.start)}부터`;
+    v.poster = state.months[view.month].photo.url;
+    if (v.src !== clip.url) v.src = clip.url;
+    v.currentTime = clip.start;
+    v.play().catch(() => {});
+  };
+  const replay = () => {
+    const p = view.name === 'month' && state.months[view.month].photo;
+    if (!p || !p.clip) return;
+    $('pickedVid').currentTime = p.clip.start;
+    $('pickedVid').play().catch(() => {});
+  };
+  $('pickedVid').ontimeupdate = () => {
+    const p = view.name === 'month' && state.months[view.month].photo;
+    if (p && p.clip && !$('pickedVid').paused && $('pickedVid').currentTime >= p.clip.start + Clip.SECONDS) replay();
+  };
+  $('pickedVid').onended = replay;
+  $('trimAt').oninput = () => {
+    $('pickedVid').pause();
+    $('pickedVid').currentTime = Number($('trimAt').value);
+    $('trimText').textContent = `${clock(Number($('trimAt').value))}부터`;
+  };
+  $('trimAt').onchange = async () => {
+    const p = state.months[view.month].photo;
+    const { clip } = p;
+    clip.start = Number($('trimAt').value);
+    unpack(clip);
+    const { turn } = clip;
+    saved = false;
+    replay();
+    try {
+      const url = URL.createObjectURL((await Clip.still(clip.file, clip.start)).blob);
+      const img = await loadImage(url);
+      if (clip.turn !== turn) { URL.revokeObjectURL(url); return; }
+      URL.revokeObjectURL(p.url);
+      Object.assign(p, { url, img });
+      if (['hub', 'overview', 'design'].includes(view.name)) show(view);
+    } catch (e) { /* 대표 장면만 그대로 두고, 움직이는 부분은 새로 고른 3초를 쓴다 */ }
+  };
+
   // ---------- 월별 ----------
   const renderMonth = () => {
     const i = view.month;
@@ -112,11 +168,12 @@
     $('progress').replaceChildren(...state.months.map((x, k) => make('i', { className: k === i ? 'now' : x.photo ? 'on' : '' })));
     $('monthTitle').textContent = `${i + 1}월`;
     $('monthCount').textContent = `${i + 1} / 12`;
-    $('pickText').textContent = `${i + 1}월 사진 고르기`;
+    $('pickText').textContent = `${i + 1}월 사진·영상 고르기`;
     $('picked').hidden = !m.photo;
     if (m.photo) $('pickedImg').src = m.photo.url; else $('pickedImg').removeAttribute('src');
     $('pickedImg').alt = `고른 ${i + 1}월 사진`;
-    $('monthNote').textContent = m.photo ? Core.dateNote(m.photo.date, state.year, i) : '';
+    renderTrim(m.photo && m.photo.clip);
+    $('monthNote').textContent = m.photo ? Core.dateNote(m.photo.date, state.year, i, m.photo.clip ? '영상' : '사진') : '';
     renderPool(i);
     $('monthKwLabel').textContent = `${i + 1}월 키워드 (선택)`;
     $('monthKw').value = m.keyword;
@@ -143,6 +200,7 @@
     img.src = url;
   });
   const readDate = async (file) => {
+    if (Clip.isVideo(file)) return (await Clip.readDate(file).catch(() => null)) || Core.parseNameDate(file.name);
     try {
       const t = await exifr.parse(file, { reviveValues: false });
       const d = t && (Core.parseExifDate(t.DateTimeOriginal) || Core.parseExifDate(t.CreateDate || t[0x9004]));
@@ -150,7 +208,34 @@
     } catch (e) { /* 촬영 정보가 없는 파일 */ }
     return Core.parseNameDate(file.name);
   };
-  const readPhoto = async ({ file, date }) => {
+  const FULL = () => ({ x: 0.5, y: 0.5, zoom: 1 });
+  // 영상은 시작 장면을 사진처럼 쓰고, 움직이는 3초는 clip에 따로 둔다
+  const readVideo = async ({ file, date }) => {
+    const { blob, duration } = await Clip.still(file, 0);
+    const url = URL.createObjectURL(blob);
+    const img = await loadImage(url);
+    return { url, img, w: img.naturalWidth, h: img.naturalHeight, date, crop: FULL(), clip: { file, url: URL.createObjectURL(file), start: 0, duration, frames: null } };
+  };
+  // 영상은 하나씩 차례로 푼다. 그동안 다른 달을 계속 고를 수 있다
+  let line = Promise.resolve();
+  const unpack = (clip) => {
+    const turn = {};
+    clip.turn = turn;
+    clip.frames = null;
+    clip.ready = line.then(async () => {
+      const alive = () => clip.turn === turn;
+      const list = alive() ? await Clip.frames(clip.file, clip.start, alive) : null;
+      if (list && alive()) clip.frames = list;
+    });
+    line = clip.ready.catch(() => {});
+  };
+  const release = (p) => {
+    URL.revokeObjectURL(p.url);
+    if (p.clip) { p.clip.turn = null; URL.revokeObjectURL(p.clip.url); }
+  };
+  const readPhoto = async (entry) => {
+    const { file, date } = entry;
+    if (Clip.isVideo(file)) return readVideo(entry);
     const src = URL.createObjectURL(file);
     try {
       const raw = await loadImage(src);
@@ -162,14 +247,14 @@
       const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92));
       if (!blob) throw new Error('blob');
       const url = URL.createObjectURL(blob);
-      const p = { url, img: await loadImage(url), w: c.width, h: c.height, date, crop: { x: 0.5, y: 0.5, zoom: 1 } };
+      const p = { url, img: await loadImage(url), w: c.width, h: c.height, date, crop: FULL() };
       c.width = c.height = 0;
       return p;
     } finally { URL.revokeObjectURL(src); }
   };
   const drop = (i) => {
     const m = state.months[i];
-    if (m.photo) URL.revokeObjectURL(m.photo.url);
+    if (m.photo) release(m.photo);
     m.photo = null;
   };
   const note = (text) => { $(view.name === 'gallery' ? 'galleryNote' : 'monthNote').textContent = text; };
@@ -183,9 +268,10 @@
     setBusy(true);
     try {
       const p = await readPhoto(entry);
-      if (owner !== state) { URL.revokeObjectURL(p.url); return false; }
+      if (owner !== state) { release(p); return false; }
       drop(i);
       Object.assign(state.months[i], { photo: { ...p, poolId: entry.id }, skipped: false });
+      if (p.clip) unpack(p.clip);
       saved = false;
       return true;
     } catch (e) {
@@ -193,7 +279,7 @@
       return false;
     } finally { setBusy(false); }
   };
-  const CANNOT_OPEN = '이 브라우저에서 열 수 없는 사진이에요. JPG로 바꾸거나 다른 사진을 골라 주세요.';
+  const CANNOT_OPEN = '이 브라우저에서 열 수 없는 파일이에요. 사진은 JPG, 영상은 MP4로 바꾸거나 다른 것을 골라 주세요.';
 
   // ---------- 사진 가져오기: 월별과 갤러리가 같은 방식으로 모은다 ----------
   const load = async (files) => {
@@ -232,7 +318,7 @@
     const other = added.filter((p) => p.date && p.date.year !== state.year).length;
     const elsewhere = view.name === 'month' && added.some((p) => p.date && p.date.year === state.year && p.date.month !== view.month);
     note([
-      added.length ? `사진 ${added.length}장을 가져왔어요.` : '이미 가져온 사진이에요.',
+      added.length ? (added.some((p) => Clip.isVideo(p.file)) ? `사진과 영상 ${added.length}개를 가져왔어요.` : `사진 ${added.length}장을 가져왔어요.`) : '이미 가져온 사진이에요.',
       elsewhere ? '다른 달 사진은 그 달에서 볼 수 있어요.' : '',
       other ? `${state.year}년에 찍지 않은 ${other}장은 보이지 않아요.` : '',
     ].filter(Boolean).join(' '));
@@ -246,6 +332,10 @@
 
   // ---------- 가져온 사진을 작은 그림으로 보여주기 ----------
   const makeThumb = async (entry) => {
+    if (Clip.isVideo(entry.file)) {
+      try { entry.thumb = URL.createObjectURL((await Clip.still(entry.file, 0, 260)).blob); } catch (e) { entry.broken = true; }
+      return;
+    }
     const src = URL.createObjectURL(entry.file);
     try {
       const raw = await loadImage(src);
@@ -290,6 +380,7 @@
       btn.replaceChildren();
       if (entry.thumb) btn.append(make('img', { src: entry.thumb, alt: '' }));
       else if (entry.broken) { btn.textContent = '열 수 없음'; btn.disabled = true; }
+      if (Clip.isVideo(entry.file) && !entry.broken) btn.append(make('em', { textContent: '영상' }));
       if (at >= 0 && at !== month) btn.append(make('span', { textContent: `${at + 1}월` }));
       btn.setAttribute('aria-pressed', on);
       btn.setAttribute('aria-label', name);
@@ -319,7 +410,7 @@
     $('pickBox').hidden = has || mine.length > 0;
     $('pickHint').textContent = state.pool.length
       ? `가져온 사진 중 ${i + 1}월에 찍은 사진은 없어요.`
-      : '여러 장을 한 번에 골라도 돼요. 다른 달 사진은 그 달에서 볼 수 있어요.';
+      : '여러 장을 한 번에 골라도 돼요. 다른 달 사진은 그 달에서 볼 수 있어요. 영상은 3초를 골라 써요.';
     $('pool').hidden = !state.pool.length;
     $('poolTitle').hidden = !mine.length;
     $('poolTitle').textContent = `${i + 1}월에 찍은 사진 ${mine.length}장`;
@@ -425,7 +516,9 @@
   }));
   $('color').oninput = (e) => setColor(e.target.value.toLowerCase());
 
+  const clips = () => filled().filter((i) => state.months[i].photo.clip);
   const renderDesign = () => {
+    $('clipHint').hidden = !clips().length;
     markColor();
     for (const name of ['style', 'ratio']) document.querySelector(`input[name=${name}][value="${state[name]}"]`).checked = true;
     const words = {
@@ -521,7 +614,7 @@
     if (d) { e.preventDefault(); shift(...d); }
   });
   $('zoom').oninput = () => { editing.p.crop.zoom = Number($('zoom').value); paintCrop(); };
-  $('cropReset').onclick = () => { editing.p.crop = { x: 0.5, y: 0.5, zoom: 1 }; $('zoom').value = 1; paintCrop(); };
+  $('cropReset').onclick = () => { editing.p.crop = FULL(); $('zoom').value = 1; paintCrop(); };
   $('cropDlg').addEventListener('close', () => { drag = null; if (view.name === 'design') repaint(); });
   $('canvas').onclick = (e) => { const c = cellAt($('canvas'), e); if (c) openCrop(c.month); };
 
@@ -529,48 +622,119 @@
   let result = null;
   // 아이폰은 내려받으면 파일 앱에 들어가므로, 사진 앱에 넣을 수 있는 공유 창을 연다. 아이패드는 Mac으로 표시된다
   const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let still = null;
   let viaShare = false;
+  const pack = (blob, ext) => {
+    const name = `올해정산-${state.year}.${ext}`;
+    return { blob, name, url: URL.createObjectURL(blob), file: new File([blob], name, { type: blob.type }) };
+  };
+  const canShare = (r) => Boolean(navigator.canShare && navigator.canShare({ files: [r.file] }));
+  const making = (text) => { $('saveHint').textContent = text; };
+
+  // 달마다 풀어 둔 3초를 한 장면씩 콜라주로 그려 영상으로 묶는다
+  const makeVideo = async (alive) => {
+    const list = clips().map((i) => [i, state.months[i].photo.clip]);
+    for (let n = 0; n < list.length; n++) {
+      const clip = list[n][1];
+      making(`영상을 준비하고 있어요. ${n + 1} / ${list.length}`);
+      if (!clip.frames) await clip.ready.catch(() => {});
+      if (!clip.frames && alive()) { unpack(clip); await clip.ready; }
+      if (!alive()) return null;
+      if (!clip.frames) throw new Error('frames');
+    }
+    const c = make('canvas');
+    const months = filled();
+    const draw = async (n) => {
+      const moving = {};
+      await Promise.all(list.map(async ([i, clip]) => {
+        const img = await createImageBitmap(clip.frames[n]);
+        moving[i] = { img, w: img.width, h: img.height };
+      }));
+      paint(c, months, state.show, moving);
+      Object.values(moving).forEach((m) => m.img.close());
+    };
+    return Clip.encode(c, draw, alive, (k) => making(`움직이는 콜라주를 만들고 있어요. ${Math.round(k * 100)}%`));
+  };
+
   const renderDone = async () => {
     const mine = view;
-    if (result) { URL.revokeObjectURL(result.url); result = null; }
+    const alive = () => view === mine;
+    for (const r of new Set([result, still])) if (r) URL.revokeObjectURL(r.url);
+    result = still = null;
     $('resultImg').removeAttribute('src');
+    $('resultImg').hidden = false;
+    $('resultVid').hidden = true;
+    $('resultVid').removeAttribute('src');
+    $('doneTitle').textContent = '완성했어요';
     $('saveMsg').textContent = '';
     $('download').disabled = true;
-    $('share').hidden = true;
+    $('download').textContent = '저장';
+    $('share').hidden = $('stillSave').hidden = true;
+    making('');
     const c = make('canvas');
     paint(c, filled(), state.show);
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.95));
-    if (view !== mine) return;
+    if (!alive()) return;
     if (!blob) { $('saveMsg').textContent = '이미지를 만들지 못했어요. 이전으로 돌아갔다가 다시 와 주세요.'; return; }
-    const name = `올해정산-${state.year}.jpg`;
-    result = { blob, name, url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/jpeg' }) };
-    $('resultImg').src = result.url;
+    result = still = pack(blob, 'jpg');
+    $('resultImg').src = still.url;
+    if (clips().length) {
+      $('doneTitle').textContent = '만들고 있어요';
+      try {
+        const video = await makeVideo(alive);
+        if (!video || !alive()) return;
+        result = pack(video, 'mp4');
+        $('resultVid').src = result.url;
+        $('resultVid').hidden = false;
+        $('resultImg').hidden = true;
+        $('resultVid').play().catch(() => {});
+      } catch (e) {
+        if (!alive()) return;
+        $('saveMsg').textContent = '이 브라우저에서는 움직이는 콜라주를 만들지 못했어요. 이미지로는 저장할 수 있어요.';
+      }
+    }
+    const moving = result !== still;
+    $('doneTitle').textContent = '완성했어요';
     $('download').disabled = false;
-    const canShare = Boolean(navigator.canShare && navigator.canShare({ files: [result.file] }));
-    viaShare = isApple && canShare;
-    $('share').hidden = !canShare || viaShare;
-    $('download').textContent = viaShare ? '이미지 저장' : '내려받기';
-    if (viaShare) $('saveHint').textContent = "열리는 창에서 '이미지 저장'을 누르면 사진 앱에 들어가요.";
+    $('stillSave').hidden = !moving;
+    viaShare = isApple && canShare(result);
+    $('share').hidden = !canShare(result) || viaShare;
+    const what = moving ? '영상' : '이미지';
+    $('download').textContent = viaShare || moving ? `${what} 저장` : '내려받기';
+    if (viaShare) making(`열리는 창에서 '${moving ? '비디오' : '이미지'} 저장'을 누르면 사진 앱에 들어가요.`);
+    else making(moving ? '3초 영상으로 저장돼요.' : '사진 앱(갤러리)에 바로 넣으려면 이미지를 길게 눌러 저장하세요.');
   };
-  const download = async () => {
+  const download = async (r) => {
     saved = true;
-    if (window.saveImage) { $('saveMsg').textContent = await window.saveImage(result); return; }
-    const a = make('a', { href: result.url, download: result.name });
+    if (window.saveImage) { $('saveMsg').textContent = await window.saveImage(r); return; }
+    const a = make('a', { href: r.url, download: r.name });
     document.body.append(a); a.click(); a.remove();
-    $('saveMsg').textContent = '저장이 시작되지 않으면 위 이미지를 길게 눌러 저장하세요.';
+    $('saveMsg').textContent = r === still ? '저장이 시작되지 않으면 위 이미지를 길게 눌러 저장하세요.' : '저장을 시작했어요.';
   };
   // 공유 창을 닫기만 했으면 그대로 두고, 열 수 없으면 fallback을 한다
-  const share = async (fallback) => {
+  const share = async (r, fallback) => {
     $('saveMsg').textContent = '';
-    try { await navigator.share({ files: [result.file] }); saved = true; } catch (e) {
-      if (e.name !== 'AbortError') await fallback();
+    try { await navigator.share({ files: [r.file] }); saved = true; } catch (e) {
+      if (e.name !== 'AbortError') await fallback(r);
     }
   };
-  $('download').onclick = () => (viaShare ? share(download) : download());
-  $('share').onclick = () => share(() => { $('saveMsg').textContent = '공유할 수 없어요. 위 이미지를 길게 눌러 저장하세요.'; });
+  const save = (r) => (isApple && canShare(r) ? share(r, download) : download(r));
+  $('download').onclick = () => save(result);
+  $('stillSave').onclick = () => save(still);
+  $('share').onclick = () => share(result, () => { $('saveMsg').textContent = '공유할 수 없어요. 저장한 뒤 갤러리에서 공유해 주세요.'; });
   $('doneBack').onclick = () => go('design');
 
   // ---------- 공통 ----------
+  // 글자를 적다가 빈 곳을 누르면 키보드를 내린다. 화면을 밀어 움직일 때는 그대로 둔다
+  let press = null;
+  addEventListener('pointerdown', (e) => { press = { x: e.clientX, y: e.clientY }; });
+  addEventListener('pointerup', (e) => {
+    const on = document.activeElement;
+    if (!press || !on || !on.matches('input[type=text], textarea')) return;
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) return;
+    if (!e.target.closest('button, a, input, textarea, select, label, summary, dialog')) on.blur();
+  });
+
   document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
   document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
   $('reset').onclick = () => $('resetDlg').showModal();
