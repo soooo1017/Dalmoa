@@ -42,6 +42,7 @@ node --test
 | `js/draw.js` | 콜라주 그리기 |
 | `js/clip.js` | 영상의 촬영일 읽기, 3초 풀기, MP4로 묶기 |
 | `js/app.js` | 화면 동작 |
+| `js/trail.js` | 화면 이동과 뒤로 가기. 두 도구가 함께 쓴다 |
 | `js/type.js` | 글꼴 목록, 글자 쓰기, 글꼴 고르기 화면. 두 도구가 함께 쓴다 |
 | `plan/` | 내년예산. `board.js`가 보드를 그리고 `app.js`가 화면을 움직인다 |
 | `vendor/` | [exifr](https://github.com/MikeKovarik/exifr)(MIT), [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2(MIT), [Pretendard](https://github.com/orioncactus/pretendard)(OFL), 손글씨 글꼴(나눔손글씨 펜을 줄이고 이름을 바꾼 것, OFL) |

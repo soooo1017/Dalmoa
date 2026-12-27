@@ -64,9 +64,14 @@
     canvas.height = Math.round(v.videoHeight * k);
     canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
   };
+  // 크롬은 JPEG 저장을 한가할 때로 미룬다. 뒤로 가기 직후에는 한 장에 1초씩 걸려서, 바로 처리되는 WebP를 쓴다
+  const TYPE = (() => {
+    const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+    return c.toDataURL('image/webp').startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
+  })();
   const grab = async (v, canvas, side, quality) => {
     copy(v, canvas, side);
-    const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', quality));
+    const blob = await new Promise((ok) => canvas.toBlob(ok, TYPE, quality));
     if (!blob) throw new Error('blob');
     return blob;
   };
@@ -100,7 +105,7 @@
       if (n >= 0 && n < own && !jobs[n]) {
         const canvas = spare.pop() || document.createElement('canvas');
         copy(v, canvas, SHORT_SIDE);
-        jobs[n] = new Promise((ok) => canvas.toBlob((blob) => { spare.push(canvas); ok(blob); }, 'image/jpeg', 0.85));
+        jobs[n] = new Promise((ok) => canvas.toBlob((blob) => { spare.push(canvas); ok(blob); }, TYPE, 0.85));
       }
       if (n >= own - 1) open = false; else v.requestVideoFrameCallback(catchFrame);
     };

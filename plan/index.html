@@ -38,11 +38,13 @@
     <label for="goal">목표</label><input id="goal" maxlength="30" autocomplete="off" enterkeyhint="done">
     <label class="zoom" id="sizeRow"><span>글자 크기</span><input id="size" type="range" min="0.6" max="2" step="0.02"></label>
     <label class="zoom" id="zoomRow"><span>사진 크기</span><input id="zoom" type="range" min="1" max="3" step="0.02"></label>
-    <button id="labelReset" type="button">글자 자리 처음대로</button></div>
-  <div class="foot"><button type="button" id="clear">비우기</button><button class="main" type="button" id="nextSlot"></button></div>
+    <button id="labelReset" type="button">글자 자리 처음대로</button>
+    <button id="clear" class="link" type="button">이 칸 비우기</button></div>
+  <div class="foot"><button class="main" type="button" id="nextSlot"></button></div>
 </form></dialog>
 <input id="one" type="file" accept="image/*" hidden><input id="many" type="file" accept="image/*" multiple hidden>
 <div id="toast" role="alert" hidden></div>
 <script src="../js/core.js"></script>
+<script src="../js/trail.js"></script>
 <script src="../js/type.js"></script>
 <script src="board.js"></script><script src="app.js"></script></body></html>

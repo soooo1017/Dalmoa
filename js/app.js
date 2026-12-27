@@ -39,17 +39,13 @@
     ({ hub: renderHub, year: renderYear, month: renderMonth, gallery: renderGallery, overview: renderOverview, design: renderDesign, words: renderWords, done: renderDone }[view.name] || (() => {}))();
     scrollTo(0, 0);
   };
-  const go = (name, opt = {}) => {
-    const next = { month: 0, back: 'hub', ...opt, name };
-    history.pushState(next, '');
-    show(next);
-  };
-  addEventListener('popstate', (e) => {
-    const s = e.state;
-    const needsPhoto = s && ['overview', 'design', 'words', 'done'].includes(s.name);
-    show(!s || !VIEWS.includes(s.name) || (needsPhoto && !filled().length) ? { name: 'start', month: 0, back: 'hub' } : s);
+  const START = { name: 'start', month: 0, back: 'hub' };
+  const trail = Trail(START, (s) => {
+    const needsPhoto = ['overview', 'design', 'words', 'done'].includes(s.name);
+    show(!VIEWS.includes(s.name) || (needsPhoto && !filled().length) ? START : s);
   });
-  history.replaceState({ name: 'start', month: 0, back: 'hub' }, '');
+  const go = (name, opt = {}) => trail.go({ ...START, ...opt, name });
+  const back = (name, opt = {}) => trail.back({ ...START, ...opt, name }); // 지나온 화면으로 돌아간다
 
   // ---------- 콜라주 그리기 ----------
   const item = (i) => {
@@ -109,8 +105,8 @@
   $('yearSel').onchange = () => { state.year = Number($('yearSel').value); $('yearTitle').textContent = `${state.year}년`; };
   $('keyword').oninput = () => { state.keyword = $('keyword').value; };
   $('phrase').oninput = () => { state.phrase = $('phrase').value.replace(/\n/g, ' '); };
-  $('yearDone').onclick = () => go(view.back);
-  $('yearBack').onclick = () => go(view.back);
+  $('yearDone').onclick = () => back(view.back);
+  $('yearBack').onclick = () => back(view.back);
 
   // ---------- 영상에서 쓸 3초 고르기. 월별 화면과 갤러리 창이 함께 쓴다 ----------
   const clock = (t) => {
@@ -207,7 +203,7 @@
   const openTrim = (i) => {
     trimMonth = i;
     $('trimDlgTitle').textContent = `${i + 1}월에 쓸 3초`;
-    $('trimDlg').showModal();
+    trail.open($('trimDlg'));
     mountTrim($('trimHost'), state.months[i].photo);
   };
   $('trimDlg').addEventListener('close', () => { if ($('trimmer').parentElement === $('trimHost')) mountTrim(null); });
@@ -237,14 +233,14 @@
     $('monthNext').disabled = i === 11 && (fromOverview || !filled().length);
   };
   $('monthKw').oninput = () => { state.months[view.month].keyword = $('monthKw').value; };
-  $('monthPrev').onclick = () => go('month', { month: view.month - 1, back: view.back });
+  $('monthPrev').onclick = () => back('month', { month: view.month - 1, back: view.back });
   $('monthNext').onclick = () => {
     const i = view.month;
     state.months[i].skipped = !state.months[i].photo;
     if (i < 11) go('month', { month: i + 1, back: view.back });
     else go('overview');
   };
-  $('toHub').onclick = () => go(filled().length ? view.back : 'hub');
+  $('toHub').onclick = () => back(filled().length ? view.back : 'hub');
 
   const loadImage = (url) => new Promise((ok, no) => {
     const img = new Image();
@@ -515,7 +511,7 @@
         btn.onclick = () => { $('monthDlg').close(); choose(entry, i); };
         return btn;
       }));
-      $('monthDlg').showModal();
+      trail.open($('monthDlg'));
     };
     const groups = state.months.map((_, i) => Core.takenIn(state.pool, state.year, i));
     const undated = undatedOnes();
@@ -535,7 +531,7 @@
     note('');
     refresh();
   };
-  $('galleryBack').onclick = () => go('hub');
+  $('galleryBack').onclick = () => back('hub');
   $('galleryNext').onclick = () => go('overview');
 
   // ---------- 한눈에 보기 ----------
@@ -554,7 +550,7 @@
     }));
   };
   $('summary').onclick = () => go('year', { back: 'overview' });
-  $('overviewBack').onclick = () => go('hub');
+  $('overviewBack').onclick = () => back('hub');
   $('toDesign').onclick = () => go('design');
 
   // ---------- 프레임 고르기 ----------
@@ -658,7 +654,7 @@
       editWords(k);
     };
   }
-  $('designBack').onclick = () => go('overview');
+  $('designBack').onclick = () => back('overview');
   $('toDone').onclick = () => go('done');
 
   // ---------- 월별 키워드 한 번에 적기 ----------
@@ -676,8 +672,8 @@
       return make('label', { className: 'word' }, make('img', { src: m.photo.url, alt: '' }), make('b', { textContent: `${i + 1}월` }), input);
     }));
   };
-  $('wordsBack').onclick = () => go('design');
-  $('wordsDone').onclick = () => go('design');
+  $('wordsBack').onclick = () => back('design');
+  $('wordsDone').onclick = () => back('design');
 
   // ---------- 사진 위치 ----------
   let editing = null;
@@ -693,7 +689,7 @@
     $('cropTitle').textContent = `${i + 1}월 사진 위치`;
     $('zoom').value = editing.p.crop.zoom;
     paintCrop();
-    $('cropDlg').showModal();
+    trail.open($('cropDlg'));
   };
   const shift = (dx, dy) => {
     const { p } = editing;
@@ -828,7 +824,7 @@
   $('download').onclick = () => save(result);
   $('stillSave').onclick = () => save(still);
   $('share').onclick = () => share(result, () => { $('saveMsg').textContent = '공유할 수 없어요. 저장한 뒤 갤러리에서 공유해 주세요.'; });
-  $('doneBack').onclick = () => go('design');
+  $('doneBack').onclick = () => back('design');
 
   // ---------- 공통 ----------
   // 글자를 적다가 빈 곳을 누르면 키보드를 내린다. 화면을 밀어 움직일 때는 그대로 둔다
@@ -843,12 +839,12 @@
 
   document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
   document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
-  $('reset').onclick = () => $('resetDlg').showModal();
+  $('reset').onclick = () => trail.open($('resetDlg'));
   $('resetYes').onclick = () => {
     state.months.forEach((_, i) => drop(i));
     state.pool.forEach((p) => p.thumb && URL.revokeObjectURL(p.thumb));
     state = newState(); saved = false; cells = [];
-    go('start');
+    back('start');
   };
   // 아무것도 보관하지 않으므로, 저장 전에 닫으려 하면 한 번 묻는다
   addEventListener('beforeunload', (e) => {

@@ -14,24 +14,28 @@ const DEFAULTS = (style) => ({ title: style === 'sheet' ? `${YEAR} 내년 예산
 const words = () => ({ ...DEFAULTS(state.style), ...state.words });
 const board = () => ({ ...words(), type: state.type, style: state.style, color: state.color, items: items() });
 let toastTimer;
-const toast = (t) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500); };
+const hideToast = () => { $('toast').hidden = true; };
+// undo를 주면 '되돌리기'를 함께 보여준다. 창이 열려 있으면 창 위에 띄운다
+const toast = (t, undo) => {
+  $('toast').replaceChildren(t); $('toast').hidden = false; ($('fill').open ? $('fill') : document.body).append($('toast'));
+  if (undo) { const b = el('button', { type: 'button', textContent: '되돌리기' }); b.onclick = () => { hideToast(); undo(); }; $('toast').append(b); }
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, undo ? 7000 : 3500);
+};
 
 // ---------- 화면 이동 ----------
 const show = (name) => {
   if (state.chosen.length < MIN) name = 'areas';
-  $('toast').hidden = true;
+  hideToast();
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== name; });
   if (name === 'areas') drawChips();
   if (name === 'board') drawBoard();
   if (name === 'finish') finish();
 };
-const go = (name) => { moved = true; history.pushState({ name }, ''); show(name); };
-onpopstate = (e) => { if ($('fill').open) $('fill').close(); show((e.state && e.state.name) || 'areas'); };
-history.replaceState({ name: 'areas' }, '');
-document.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => go(b.dataset.to); });
-// 다른 화면에서 막 들어온 것이면 그 화면으로 돌아간다. 정산을 끝내고 온 경우 완성한 콜라주가 그대로 남아 있을 수 있다
-let moved = false;
-$('home').onclick = () => { if (!moved && document.referrer && history.length > 1) history.back(); else location.href = '../index.html'; };
+const trail = Trail({ name: 'areas' }, (s) => { if ($('fill').open) $('fill').close(); show(s.name); });
+const go = (name) => trail.go({ name });
+document.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => trail.back({ name: b.dataset.to }); });
+// 다른 화면에서 들어온 것이면 그 화면으로 돌아간다. 정산을 끝내고 온 경우 완성한 콜라주가 그대로 남아 있을 수 있다
+$('home').onclick = () => { if (document.referrer && history.length > trail.depth() + 1) history.go(-1 - trail.depth()); else location.href = '../index.html'; };
 $('toBoard').onclick = () => go('board');
 // 빈 곳을 누르면 키패드를 내린다
 document.addEventListener('pointerdown', (e) => { const a = document.activeElement; if (a && a.matches('input') && !e.target.closest('button,input,label,a')) a.blur(); });
@@ -136,20 +140,20 @@ const drawCrop = () => {
   const cell = cellNow(), l = cell.label;
   if (movable() && l) { const ctx = c.getContext('2d'); ctx.setLineDash([10, 8]); ctx.lineWidth = 3 / k * 1.2; ctx.strokeStyle = '#fff'; ctx.strokeRect(l.x - 6, l.y - 6, l.w + 12, l.h + 12); ctx.lineDashOffset = 9; ctx.strokeStyle = '#8e0a1e'; ctx.strokeRect(l.x - 6, l.y - 6, l.w + 12, l.h + 12); }
   $('pick').textContent = now.img ? '사진 바꾸기' : '사진 고르기'; $('zoomRow').hidden = !now.img; $('sizeRow').hidden = !movable();
-  $('labelReset').hidden = !movable() || (now.label.x == null && now.label.y == null && now.label.size === 1);
+  $('clear').hidden = !isFull(now); $('labelReset').hidden = !movable() || (now.label.x == null && now.label.y == null && now.label.size === 1);
   $('tip').textContent = state.style === 'sheet' ? (now.img ? '사진을 끌어 옮길 수 있어요. 글자 자리는 스크랩북과 꽉 찬 사진에서 바꿀 수 있어요.' : '사진과 목표를 넣어주세요.') : movable() ? `점선 안의 글자를 끌면 글자가${now.img ? ', 사진을 끌면 사진이' : ''} 움직여요.` : '사진과 목표를 넣어주세요.';
 };
 const following = () => { const list = items(), i = list.indexOf(now); return [...list.slice(i + 1), ...list.slice(0, i)].find(todo); };
 const openFill = (s) => {
   cancelAnimationFrame(frame); cells = Board.render($('canvas'), board(), { scale: 0.7, guide: true });
   now = s; $('fName').textContent = s.name; $('goal').value = s.goal; $('zoom').value = s.crop.zoom; $('size').value = s.label.size;
-  drawCrop(); label(); if (!$('fill').open) $('fill').showModal(); document.querySelector('.scroll').scrollTop = 0;
+  drawCrop(); label(); if (!$('fill').open) trail.open($('fill')); document.querySelector('.scroll').scrollTop = 0;
 };
 const label = () => { const n = following(); $('nextSlot').textContent = n ? `다음 칸: ${n.name}` : '완료'; };
-$('goal').oninput = () => { now.goal = $('goal').value.trim(); drawCropSoon(); };
+$('goal').oninput = () => { hideToast(); now.goal = $('goal').value.trim(); drawCropSoon(); };
 $('fForm').onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); if (!e.isComposing) e.target.blur(); } };
 $('pick').onclick = () => $('one').click();
-$('one').onchange = async () => { const f = $('one').files[0], s = now; $('one').value = ''; if (!f) return; if (!await put(s, f)) return toast('이 사진은 열 수 없어요. 다른 사진을 골라주세요.'); if (now === s) { $('zoom').value = 1; drawCrop(); } drawBoard(); };
+$('one').onchange = async () => { const f = $('one').files[0], s = now; $('one').value = ''; if (!f) return; hideToast(); if (!await put(s, f)) return toast('이 사진은 열 수 없어요. 다른 사진을 골라주세요.'); if (now === s) { $('zoom').value = 1; drawCrop(); } drawBoard(); };
 $('zoom').oninput = () => { now.crop.zoom = Number($('zoom').value); drawCropSoon(); };
 $('size').oninput = () => { now.label.size = Number($('size').value); drawCropSoon(); };
 $('labelReset').onclick = () => { now.label = blank().label; $('size').value = 1; drawCrop(); };
@@ -180,9 +184,12 @@ $('crop').onkeydown = (e) => {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !movable()) return;
   e.preventDefault(); const l = labelAt(); now.label.x = clamp(l.x + d[0] * 0.05); now.label.y = clamp(l.y + d[1] * 0.05); drawCrop();
 };
-$('clear').onclick = () => { Object.assign(now, blank()); openFill(now); };
+$('clear').onclick = () => {
+  const s = now, old = { ...s }; Object.assign(s, blank()); openFill(s);
+  toast(`${s.name} 칸을 비웠어요.`, () => { Object.assign(s, old); if (now === s) openFill(s); else drawBoard(); });
+};
 $('nextSlot').onclick = () => { const n = following(); if (n) { drawBoard(); openFill(n); } else $('fill').close(); };
-$('fill').onclose = () => { now = null; drawBoard(); };
+$('fill').onclose = () => { now = null; document.body.append($('toast')); drawBoard(); };
 
 // ---------- 완성 ----------
 let result = null;
