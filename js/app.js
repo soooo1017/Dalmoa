@@ -15,6 +15,7 @@
   let cells = [];
   let saved = false;
   let busy = false;
+  let trimming = null; // 지금 3초를 고르고 있는 영상
 
   const make = (tag, props = {}, ...kids) => {
     const el = Object.assign(document.createElement(tag), props);
@@ -27,7 +28,7 @@
   // ---------- 화면 이동. 브라우저의 뒤로 가기도 단계별로 움직인다 ----------
   const show = (next) => {
     view = next;
-    if (view.name !== 'month') $('pickedVid').pause();
+    if (view.name !== 'month') mountTrim(null);
     if (view.name !== 'done') $('resultVid').pause();
     for (const v of VIEWS) $(v).hidden = v !== view.name;
     $('reset').hidden = view.name === 'start';
@@ -107,49 +108,85 @@
   $('yearDone').onclick = () => go(view.back);
   $('yearBack').onclick = () => go(view.back);
 
-  // ---------- 영상에서 쓸 3초 고르기 ----------
-  const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  const renderTrim = (clip) => {
-    const v = $('pickedVid');
-    $('pickedImg').hidden = Boolean(clip);
-    v.hidden = !clip;
-    const long = Boolean(clip) && clip.duration > Clip.SECONDS + 0.1;
-    $('trim').hidden = !long;
-    $('trimAll').hidden = !clip || long;
-    if (!clip) { v.pause(); v.removeAttribute('src'); return; }
-    $('trimAll').textContent = '3초보다 짧은 영상은 처음부터 되풀이해요.';
+  // ---------- 영상에서 쓸 3초 고르기. 월별 화면과 갤러리 창이 함께 쓴다 ----------
+  const clock = (t) => {
+    const tenths = Math.round(t * 10);
+    return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
+  };
+  const vid = $('pickedVid');
+  let startAt = 0; // 막대를 미는 동안에도 바로 바뀌는 시작점
+  let grip = 0; // 3초 틀의 너비(px)
+  const drawFilm = () => $('film').replaceChildren(...Array.from({ length: FILM }, (_, n) => {
+    const url = trimming.clip.film[n];
+    return url ? make('img', { src: url, alt: '' }) : make('span');
+  }));
+  const drawRange = () => {
+    const end = startAt + Clip.SECONDS;
+    $('trimText').textContent = `${clock(startAt)} ~ ${clock(end)}`;
+    $('trimAt').setAttribute('aria-valuetext', `${clock(startAt)}부터 ${clock(end)}까지`);
+  };
+  const sizeGrip = () => {
+    if (!trimming) return;
+    // 긴 영상에서도 손가락으로 잡을 수 있는 크기는 지킨다
+    grip = Math.max(44, ($('strip').clientWidth * Clip.SECONDS) / trimming.clip.duration);
+    $('strip').style.setProperty('--grip', `${grip}px`);
+  };
+  addEventListener('resize', sizeGrip);
+  const playRange = () => {
+    if (!trimming) return;
+    vid.currentTime = startAt;
+    vid.play().catch(() => {});
+  };
+  // 고른 3초 안에서만 되풀이하고, 지금 어디를 재생하는지 선으로 보여준다
+  const follow = () => {
+    if (!trimming) return;
+    const length = Math.min(Clip.SECONDS, trimming.clip.duration);
+    if (!vid.seeking && !vid.paused && (vid.currentTime >= startAt + length || vid.currentTime < startAt - 0.3)) playRange();
+    const room = $('strip').clientWidth - grip;
+    const max = Number($('trimAt').max) || 1;
+    const part = Math.min(1, Math.max(0, (vid.currentTime - startAt) / length));
+    $('playhead').style.transform = `translateX(${(room * startAt) / max + part * grip}px)`;
+    requestAnimationFrame(follow);
+  };
+  // host 안에 구간 고르기를 보여준다. 영상이 아니거나 host가 없으면 치운다
+  const mountTrim = (host, photo) => {
+    const running = Boolean(trimming);
+    trimming = host && photo && photo.clip ? photo : null;
+    $('trimmer').hidden = !trimming;
+    if (!trimming) { vid.pause(); vid.removeAttribute('src'); return; }
+    const { clip } = trimming;
+    if ($('trimmer').parentElement !== host) {
+      if (host === $('picked')) $('pickedImg').after($('trimmer')); else host.append($('trimmer'));
+    }
+    startAt = clip.start;
+    $('trim').hidden = !isLong(clip);
+    $('trimAll').hidden = isLong(clip);
     $('trimAt').max = Math.max(0, clip.duration - Clip.SECONDS).toFixed(1);
-    $('trimAt').value = clip.start;
-    $('trimText').textContent = `${clock(clip.start)}부터`;
-    v.poster = state.months[view.month].photo.url;
-    if (v.src !== clip.url) v.src = clip.url;
-    v.currentTime = clip.start;
-    v.play().catch(() => {});
+    $('trimAt').value = startAt;
+    vid.poster = trimming.url;
+    if (vid.src !== clip.url) vid.src = clip.url;
+    drawFilm();
+    drawRange();
+    sizeGrip();
+    playRange();
+    if (!running) requestAnimationFrame(follow);
   };
-  const replay = () => {
-    const p = view.name === 'month' && state.months[view.month].photo;
-    if (!p || !p.clip) return;
-    $('pickedVid').currentTime = p.clip.start;
-    $('pickedVid').play().catch(() => {});
-  };
-  $('pickedVid').ontimeupdate = () => {
-    const p = view.name === 'month' && state.months[view.month].photo;
-    if (p && p.clip && !$('pickedVid').paused && $('pickedVid').currentTime >= p.clip.start + Clip.SECONDS) replay();
-  };
-  $('pickedVid').onended = replay;
+  vid.onended = playRange;
   $('trimAt').oninput = () => {
-    $('pickedVid').pause();
-    $('pickedVid').currentTime = Number($('trimAt').value);
-    $('trimText').textContent = `${clock(Number($('trimAt').value))}부터`;
+    startAt = Number($('trimAt').value);
+    vid.pause();
+    vid.currentTime = startAt;
+    drawRange();
   };
   $('trimAt').onchange = async () => {
-    const p = state.months[view.month].photo;
+    const p = trimming;
+    if (!p) return;
     const { clip } = p;
-    clip.start = Number($('trimAt').value);
+    startAt = clip.start = Number($('trimAt').value);
     unpack(clip);
     const { turn } = clip;
     saved = false;
-    replay();
+    playRange();
     try {
       const url = URL.createObjectURL((await Clip.still(clip.file, clip.start)).blob);
       const img = await loadImage(url);
@@ -159,6 +196,15 @@
       if (['hub', 'overview', 'design'].includes(view.name)) show(view);
     } catch (e) { /* 대표 장면만 그대로 두고, 움직이는 부분은 새로 고른 3초를 쓴다 */ }
   };
+  // 갤러리에서는 창으로 연다
+  let trimMonth = 0;
+  const openTrim = (i) => {
+    trimMonth = i;
+    $('trimDlgTitle').textContent = `${i + 1}월에 쓸 3초`;
+    $('trimDlg').showModal();
+    mountTrim($('trimHost'), state.months[i].photo);
+  };
+  $('trimDlg').addEventListener('close', () => { if ($('trimmer').parentElement === $('trimHost')) mountTrim(null); });
 
   // ---------- 월별 ----------
   const renderMonth = () => {
@@ -172,7 +218,8 @@
     $('picked').hidden = !m.photo;
     if (m.photo) $('pickedImg').src = m.photo.url; else $('pickedImg').removeAttribute('src');
     $('pickedImg').alt = `고른 ${i + 1}월 사진`;
-    renderTrim(m.photo && m.photo.clip);
+    $('pickedImg').hidden = Boolean(m.photo && m.photo.clip);
+    mountTrim($('picked'), m.photo);
     $('monthNote').textContent = m.photo ? Core.dateNote(m.photo.date, state.year, i, m.photo.clip ? '영상' : '사진') : '';
     renderPool(i);
     $('monthKwLabel').textContent = `${i + 1}월 키워드 (선택)`;
@@ -214,7 +261,7 @@
     const { blob, duration } = await Clip.still(file, 0);
     const url = URL.createObjectURL(blob);
     const img = await loadImage(url);
-    return { url, img, w: img.naturalWidth, h: img.naturalHeight, date, crop: FULL(), clip: { file, url: URL.createObjectURL(file), start: 0, duration, frames: null } };
+    return { url, img, w: img.naturalWidth, h: img.naturalHeight, date, crop: FULL(), clip: { file, url: URL.createObjectURL(file), start: 0, duration, frames: null, film: [] } };
   };
   // 영상은 하나씩 차례로 푼다. 그동안 다른 달을 계속 고를 수 있다
   let line = Promise.resolve();
@@ -229,9 +276,17 @@
     });
     line = clip.ready.catch(() => {});
   };
+  const isLong = (clip) => clip.duration > Clip.SECONDS + 0.1;
+  const FILM = 8;
+  const loadFilm = (clip) => {
+    line = line.then(() => Clip.film(clip.file, FILM, (blob, n) => {
+      clip.film[n] = URL.createObjectURL(blob);
+      if (trimming && trimming.clip === clip) drawFilm();
+    }, () => clip.turn)).catch(() => {});
+  };
   const release = (p) => {
     URL.revokeObjectURL(p.url);
-    if (p.clip) { p.clip.turn = null; URL.revokeObjectURL(p.clip.url); }
+    if (p.clip) { p.clip.turn = null; [p.clip.url, ...p.clip.film].forEach((u) => URL.revokeObjectURL(u)); }
   };
   const readPhoto = async (entry) => {
     const { file, date } = entry;
@@ -271,7 +326,11 @@
       if (owner !== state) { release(p); return false; }
       drop(i);
       Object.assign(state.months[i], { photo: { ...p, poolId: entry.id }, skipped: false });
-      if (p.clip) unpack(p.clip);
+      if (p.clip) {
+        p.clip.turn = {};
+        if (isLong(p.clip)) loadFilm(p.clip);
+        unpack(p.clip);
+      }
       saved = false;
       return true;
     } catch (e) {
@@ -427,16 +486,20 @@
     const refresh = () => {
       tiles.forEach((t) => t.update());
       $('galleryNext').disabled = !filled().length;
-      state.months.forEach((m, i) => { const el = $(`pickedIn${i}`); if (el) el.textContent = m.photo ? '골랐어요' : '한 장을 골라 주세요'; });
+      state.months.forEach((m, i) => { const el = $(`pickedIn${i}`); if (el) el.textContent = !m.photo ? '한 장을 골라 주세요' : m.photo.clip && isLong(m.photo.clip) ? '누르면 구간을 바꿀 수 있어요' : '골랐어요'; });
     };
     const choose = async (entry, i) => {
       const at = placedIn(entry);
+      const range = () => { const p = state.months[i].photo; return p && p.clip && isLong(p.clip); };
+      if (at === i && range()) { openTrim(i); return; }
       if (at === i) { drop(i); note(''); refresh(); return; }
       const ok = await place(i, entry);
       if (view.name !== 'gallery') return;
       note(ok ? '' : CANNOT_OPEN);
       refresh();
+      if (ok && range()) openTrim(i);
     };
+    $('trimRemove').onclick = () => { $('trimDlg').close(); drop(trimMonth); refresh(); };
     const askMonth = (entry) => {
       const at = placedIn(entry);
       if (at >= 0) { choose(entry, at); return; }

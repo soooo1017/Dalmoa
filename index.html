@@ -54,9 +54,14 @@
         <button id="pick" type="button"><em aria-hidden="true">+</em><span id="pickText"></span></button>
         <p id="pickHint" class="fine"></p>
       </div>
-      <div id="picked" hidden><img id="pickedImg" alt=""><video id="pickedVid" muted playsinline hidden></video>
-        <div id="trim" hidden><label for="trimAt">어느 3초를 쓸까요? <span id="trimText"></span></label><input id="trimAt" type="range" min="0" step="0.1"></div>
-        <p id="trimAll" class="fine" hidden></p>
+      <div id="picked" hidden><img id="pickedImg" alt="">
+        <div id="trimmer" hidden>
+          <video id="pickedVid" muted playsinline></video>
+          <div id="trim"><label for="trimAt">쓸 3초 <span id="trimText"></span></label>
+            <div id="strip"><div id="film" aria-hidden="true"></div><input id="trimAt" type="range" min="0" step="0.1"><i id="playhead" aria-hidden="true"></i></div>
+            <p class="fine">틀을 좌우로 밀어 쓸 부분을 고르세요.</p></div>
+          <p id="trimAll" class="fine">3초보다 짧은 영상은 처음부터 되풀이해요.</p>
+        </div>
         <div class="tools"><button id="removePhoto" type="button">빼기</button></div></div>
       <div class="field" id="kwBox"><label id="monthKwLabel" for="monthKw"></label><input id="monthKw" type="text" maxlength="8" placeholder="예: 새 출발" autocomplete="off"></div>
       <section id="pool" hidden>
@@ -145,6 +150,12 @@
   <div class="dhead"><h2 id="monthDlgTitle">몇 월에 넣을까요?</h2><button type="button" data-close>닫기</button></div>
   <p class="fine">색칠된 달은 이미 사진이 있어요. 고르면 이 사진으로 바뀌어요.</p>
   <div id="monthPick"></div>
+</dialog>
+
+<dialog id="trimDlg" aria-labelledby="trimDlgTitle">
+  <h2 id="trimDlgTitle"></h2>
+  <div id="trimHost"></div>
+  <div class="acts"><button id="trimRemove" type="button">빼기</button><button type="button" class="main" data-close>완료</button></div>
 </dialog>
 
 <dialog id="resetDlg" aria-labelledby="resetTitle">

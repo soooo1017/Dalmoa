@@ -76,6 +76,14 @@
     await seek(v, Math.min(start, Math.max(0, duration - 0.05)));
     return { blob: await grab(v, document.createElement('canvas'), side, 0.92), duration };
   });
+  // 영상 전체를 고르게 나눈 작은 장면들. 구간 고르는 띠에 깐다
+  const film = (file, count, onFrame, alive) => using(file, async (v, duration) => {
+    const canvas = document.createElement('canvas');
+    for (let n = 0; n < count && alive(); n++) {
+      await seek(v, (duration * (n + 0.5)) / count);
+      onFrame(await grab(v, canvas, 120, 0.7), n);
+    }
+  });
   // 한 번 재생하면서 지나가는 장면을 받아 적는다. 장면을 하나씩 찾아가는 것보다 빠르다
   // 재생이 막히거나 빠진 장면이 많으면 null
   const record = async (v, start, own, alive) => {
@@ -168,5 +176,5 @@
     return new Blob([muxer.target.buffer], { type: 'video/mp4' });
   };
 
-  window.Clip = { SECONDS, isVideo, readDate, still, frames, encode };
+  window.Clip = { SECONDS, isVideo, readDate, still, film, frames, encode };
 })();
