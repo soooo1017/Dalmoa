@@ -69,7 +69,8 @@
     });
   };
 
-  // data: { year, style, ratio, color, keyword, phrase, items: [{ month, img|null, w, h, crop, keyword }] }
+  // plan: Core.PLANS의 배치
+  // data: { year, style, ratio, color, plan, keyword, phrase, items: [{ month, img|null, w, h, crop, keyword }] }
   const render = (canvas, data) => {
     const H = HEIGHT[data.ratio];
     const bg = data.color || DEFAULT[data.style];
@@ -85,11 +86,13 @@
     const pad = tall ? 50 : 32;
     const yearSize = tall ? 104 : 80;
     const keySize = tall ? 54 : 44;
-    const top = pad * 2 + yearSize * 0.8 + (data.keyword ? keySize * 1.45 : 0);
+    const plan = data.plan || Core.PLANS[data.items.length][0];
+    const inCell = Boolean(plan && plan.year); // 연도가 사진 한 칸 자리에 들어간다
+    const top = inCell ? t.margin : pad * 2 + yearSize * 0.8 + (data.keyword ? keySize * 1.45 : 0);
     ctx.fillStyle = t.title; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.font = font(800, yearSize);
-    ctx.fillText(String(data.year), W / 2, pad + yearSize * 0.77);
-    if (data.keyword) {
+    if (!inCell) ctx.fillText(String(data.year), W / 2, pad + yearSize * 0.77);
+    if (data.keyword && !inCell) {
       fit(ctx, data.keyword, 500, keySize, W - 120);
       ctx.fillText(data.keyword, W / 2, pad + yearSize * 0.8 + keySize * 1.25);
     }
@@ -108,8 +111,19 @@
     }
 
     const blank = bg === '#add8e6' ? '#ffffff' : '#add8e6';
-    const cells = Core.layout(data.items.length, t.margin, top, W - t.margin * 2, H - top - bottom, t.gap);
     const caption = data.style === 'frame' ? (tall ? 56 : 44) : 0;
+    const cells = Core.layout(plan, { x: t.margin, y: top, w: W - t.margin * 2, h: H - top - bottom }, t.gap, caption);
+    if (inCell) {
+      const c = cells.shift();
+      const mid = c.y + (c.h - caption) / 2;
+      ctx.fillStyle = t.title; ctx.textAlign = 'center';
+      const size = fit(ctx, String(data.year), 800, Math.min(170, c.h * 0.4), c.w * 0.8);
+      ctx.fillText(String(data.year), c.x + c.w / 2, mid + size * (data.keyword ? 0.12 : 0.36));
+      if (data.keyword) {
+        const small = fit(ctx, data.keyword, 500, size * 0.48, c.w * 0.84);
+        ctx.fillText(data.keyword, c.x + c.w / 2, mid + size * 0.12 + small * 1.4);
+      }
+    }
     return cells.map((c, i) => {
       const item = data.items[i];
       const box = { x: c.x, y: c.y, w: c.w, h: c.h - caption, month: item.month };

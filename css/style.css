@@ -106,6 +106,11 @@ main{max-width:1112px;margin:auto;padding:24px 16px 120px}
 .seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
 #wordList{margin-top:16px}.word{display:flex;align-items:center;gap:12px;margin:0;padding:8px 0;border-bottom:1px solid var(--line)}.word img{flex:none;width:60px;height:60px;border-radius:6px;object-fit:cover}.word b{flex:none;width:42px;font-size:17px}.word input{flex:1;min-width:0;scroll-margin:90px}
 #colorName{margin-left:6px;font-size:14px;font-weight:500;color:var(--soft)}
+#plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#plans button{display:grid;justify-items:center;gap:7px;padding:10px 4px;border-color:var(--line);font-size:14px;line-height:1.25}
+#plans [aria-pressed=true]{background:var(--sel);border-color:var(--edge);color:var(--sel-ink)}
+.mini{position:relative;width:54px;background:#fff;box-shadow:0 0 0 1px #8a7d80}.mini i{position:absolute;background:var(--btn)}
+.mini b{position:absolute;inset:2px 0 auto;font-size:8px;line-height:9px;color:var(--hero);text-align:center}.mini .in{display:grid;place-items:center;inset:auto;font-size:7px}
 #colors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 8px;justify-items:center}
 #colors button,#customColor{position:relative;display:grid;place-items:center;width:46px;height:46px;min-height:0;margin:0;padding:0;border:1px solid #8a7d80;border-radius:50%;font-size:13px;font-weight:800;cursor:pointer}
 #colors [aria-pressed=true],#customColor.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--edge)}

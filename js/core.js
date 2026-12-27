@@ -59,31 +59,41 @@
     .filter((p) => p.date && p.date.year === year && p.date.month === month)
     .sort((a, b) => a.date.order - b.date.order);
 
-  // 사진 비율이 정사각형에 가장 가까워지는 줄 수를 고른다. 모든 칸의 비율은 같다
-  const chooseRows = (n, w, h) => {
-    let best = null;
-    for (let r = 1; r <= n; r++) {
-      const base = Math.floor(n / r);
-      const extra = n % r;
-      const rows = Array.from({ length: r }, (_, i) => (i < r - extra ? base : base + 1));
-      const sum = rows.reduce((t, c) => t + 1 / c, 0);
-      const score = Math.abs(Math.log(h / w / sum));
-      if (!best || score < best.score) best = { rows, sum, score };
+  // 사진 장수마다 고를 수 있는 배치. 첫 번째가 기본이고, 한 배치 안의 칸은 크기가 모두 같다
+  // rows: 줄마다 칸 수. year: 첫 칸에 연도를 넣는다. shape: 사진의 가로/세로(없으면 자리를 꽉 채운다)
+  const grid = (name, rows, shape = 0) => ({ name, rows, shape });
+  const withYear = (name, rows) => ({ name, rows, shape: 0, year: true });
+  const PLANS = [
+    [],
+    [grid('한 장', [1])],
+    [grid('두 줄', [1, 1])],
+    [grid('세 줄', [1, 1, 1]), withYear('연도 칸', [2, 2])],
+    [grid('2×2', [2, 2]), grid('네 줄', [1, 1, 1, 1])],
+    [withYear('연도 칸', [2, 2, 2]), grid('2·1·2', [2, 1, 2])],
+    [grid('2×3', [2, 2, 2]), grid('1·2·2·1', [1, 2, 2, 1], 4 / 3)],
+    [withYear('연도 칸', [2, 2, 2, 2]), grid('2·3·2', [2, 3, 2]), grid('2·2·2·1', [2, 2, 2, 1], 4 / 3)],
+    [grid('2×4', [2, 2, 2, 2]), withYear('연도 칸', [3, 3, 3]), grid('3·2·3', [3, 2, 3], 3 / 4)],
+    [grid('3×3', [3, 3, 3]), withYear('연도 칸', [2, 2, 2, 2, 2])],
+    [grid('2×5', [2, 2, 2, 2, 2]), grid('3·2·2·3', [3, 2, 2, 3]), grid('2·3·3·2', [2, 3, 3, 2])],
+    [withYear('연도 칸 3×4', [3, 3, 3, 3]), grid('3·3·3·2', [3, 3, 3, 2]), withYear('연도 칸 2×6', [2, 2, 2, 2, 2, 2])],
+    [grid('3×4', [3, 3, 3, 3]), grid('2×6', [2, 2, 2, 2, 2, 2])],
+  ];
+  // box: { x, y, w, h } 가운데에 칸을 놓는다. caption: 칸 아래 글자 자리. 연도 칸이 있으면 결과의 첫 칸이 연도다
+  const layout = (plan, box, gap, caption = 0) => {
+    if (!plan) return [];
+    const cols = Math.max(...plan.rows);
+    const lines = plan.rows.length;
+    let ch = (box.h - gap * (lines - 1)) / lines;
+    let cw = (box.w - gap * (cols - 1)) / cols;
+    if (plan.shape) {
+      cw = Math.min(cw, (ch - caption) * plan.shape);
+      ch = cw / plan.shape + caption;
     }
-    return best;
-  };
-  const layout = (n, x, y, w, h, gap) => {
-    if (!n) return [];
-    const { rows, sum } = chooseRows(n, w, h);
-    const usable = h - gap * (rows.length - 1);
-    const cells = [];
-    for (const c of rows) {
-      const ch = usable / c / sum;
-      const cw = (w - gap * (c - 1)) / c;
-      for (let i = 0; i < c; i++) cells.push({ x: x + i * (cw + gap), y, w: cw, h: ch });
-      y += ch + gap;
-    }
-    return cells;
+    const top = box.y + (box.h - lines * ch - gap * (lines - 1)) / 2;
+    return plan.rows.flatMap((n, r) => {
+      const left = box.x + (box.w - n * cw - gap * (n - 1)) / 2;
+      return Array.from({ length: n }, (_, c) => ({ x: left + c * (cw + gap), y: top + r * (ch + gap), w: cw, h: ch }));
+    });
   };
 
   // 원본에서 잘라 쓸 영역. crop: { x, y: 0~1, zoom: 1~3 }
@@ -94,5 +104,5 @@
     return { sx: (iw - sw) * crop.x, sy: (ih - sh) * crop.y, sw, sh, scale };
   };
 
-  return { defaultYear, parseExifDate, parseNameDate, parseMovieDate, dateNote, takenIn, contrast, inkOn, chooseRows, layout, cropRect };
+  return { defaultYear, parseExifDate, parseNameDate, parseMovieDate, dateNote, takenIn, contrast, inkOn, PLANS, layout, cropRect };
 });

@@ -4,6 +4,7 @@
   const VIEWS = ['start', 'hub', 'year', 'month', 'gallery', 'overview', 'design', 'words', 'done'];
   const newState = () => ({
     year: Core.defaultYear(new Date()), keyword: '', phrase: '', style: 'full', ratio: '9:16',
+    plans: {}, // { 사진 장수: 고른 배치 번호 }. 없으면 첫 번째
     color: null, // 고르기 전에는 프레임마다 정해진 기본 색
     show: { keyword: true, phrase: true, months: true }, // 입력했어도 이미지에서 뺄 수 있다
     pool: [], // 가져온 사진. 월별과 갤러리가 함께 쓴다. { id, key, file, date, thumb }
@@ -54,9 +55,11 @@
     const { photo: p, keyword } = state.months[i];
     return { month: i, img: p && p.img, w: p && p.w, h: p && p.h, crop: p && p.crop, keyword: keyword.trim() };
   };
+  const planFor = (n) => Core.PLANS[n][state.plans[n] || 0];
   // moving: { 달: 영상의 한 장면 }. 있으면 대표 장면 대신 그린다
   const paint = (canvas, months, show, moving = {}) => Draw.render(canvas, {
     year: state.year, style: state.style, ratio: state.ratio, color: state.color,
+    plan: planFor(months.length),
     keyword: show.keyword ? state.keyword.trim() : '', phrase: show.phrase ? state.phrase.trim() : '',
     items: months.map((i) => ({ ...item(i), ...(show.months ? {} : { keyword: '' }), ...moving[i] })),
   });
@@ -582,8 +585,35 @@
   }));
   $('color').oninput = (e) => setColor(e.target.value.toLowerCase());
 
+  // 배치를 작은 그림으로 보여준다
+  const drawPlans = () => {
+    const n = filled().length;
+    const list = Core.PLANS[n];
+    $('planBox').hidden = list.length < 2;
+    const H = state.ratio === '9:16' ? 96 : 68;
+    $('plans').replaceChildren(...list.map((plan, k) => {
+      const pic = make('span', { className: 'mini' });
+      pic.style.height = `${H}px`;
+      const head = plan.year ? 3 : 13;
+      if (!plan.year) pic.append(make('b', { textContent: state.year }));
+      Core.layout(plan, { x: 3, y: head, w: 48, h: H - head - 3 }, 2).forEach((c, i) => {
+        const cell = plan.year && !i ? make('b', { textContent: state.year, className: 'in' }) : make('i');
+        Object.assign(cell.style, { left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px`, fontSize: `${Math.min(8, c.w * 0.36)}px` });
+        pic.append(cell);
+      });
+      const btn = make('button', { type: 'button' }, pic, plan.name);
+      btn.setAttribute('aria-pressed', (state.plans[n] || 0) === k);
+      btn.onclick = () => {
+        state.plans[n] = k;
+        [...$('plans').children].forEach((b, j) => b.setAttribute('aria-pressed', j === k));
+        repaint();
+      };
+      return btn;
+    }));
+  };
   const clips = () => filled().filter((i) => state.months[i].photo.clip);
   const renderDesign = () => {
+    drawPlans();
     $('clipHint').hidden = !clips().length;
     markColor();
     for (const name of ['style', 'ratio']) document.querySelector(`input[name=${name}][value="${state[name]}"]`).checked = true;
@@ -605,7 +635,7 @@
     }));
   };
   for (const name of ['style', 'ratio']) {
-    document.querySelectorAll(`input[name=${name}]`).forEach((r) => { r.onchange = () => { state[name] = r.value; markColor(); repaint(); }; });
+    document.querySelectorAll(`input[name=${name}]`).forEach((r) => { r.onchange = () => { state[name] = r.value; markColor(); drawPlans(); repaint(); }; });
   }
   // 켰는데 적어 둔 내용이 없으면 입력 화면으로 보낸다. 적고 돌아오면 켜져 있고, 비워 두면 꺼져 있다
   const hasWords = (k) => (k === 'months' ? filled().some((i) => state.months[i].keyword.trim()) : Boolean(state[k].trim()));

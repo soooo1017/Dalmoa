@@ -45,14 +45,24 @@ test('불러온 사진에서 그 달 것만 찍은 순서로 고른다', () => {
   assert.deepEqual(C.takenIn(pool, 2026, 2).map((x) => x.id), [6, 2, 1]);
   assert.deepEqual(C.takenIn(pool, 2025, 2).map((x) => x.id), [4]);
 });
-test('1~12장 모두 영역을 빈칸 없이 채운다', () => {
-  for (let n = 1; n <= 12; n++) for (const h of [900, 1350, 1700]) {
-    const cells = C.layout(n, 0, 0, 1080, h, 0);
-    assert.equal(cells.length, n);
-    assert.ok(Math.abs(cells.reduce((t, c) => t + c.w * c.h, 0) - 1080 * h) < 1);
-    const last = cells.at(-1);
-    assert.ok(Math.abs(last.x + last.w - 1080) < 0.01 && Math.abs(last.y + last.h - h) < 0.01);
+test('모든 배치는 장수에 맞고, 칸 크기가 같고, 자리를 벗어나거나 겹치지 않는다', () => {
+  assert.equal(C.PLANS.length, 13);
+  for (let n = 1; n <= 12; n++) for (const plan of C.PLANS[n]) for (const h of [900, 1350, 1700]) {
+    for (const caption of [0, 44, 56]) for (const gap of [0, 26]) {
+      const cells = C.layout(plan, { x: 10, y: 20, w: 1000, h }, gap, caption);
+      const why = `${n} ${plan.name} ${h} ${gap}`;
+      assert.equal(cells.length, n + (plan.year ? 1 : 0), why);
+      for (const c of cells) {
+        assert.ok(Math.abs(c.w - cells[0].w) < 1e-6 && Math.abs(c.h - cells[0].h) < 1e-6 && c.w > 40 && c.h - caption > 40, why);
+        if (plan.shape) assert.ok(Math.abs(c.w / (c.h - caption) - plan.shape) < 1e-6, why);
+        assert.ok(c.x >= 10 - 1e-6 && c.x + c.w <= 1010 + 1e-6 && c.y >= 20 - 1e-6 && c.y + c.h <= 20 + h + 1e-6, why);
+      }
+      cells.forEach((a, i) => cells.slice(i + 1).forEach((b) => {
+        assert.ok(a.x + a.w <= b.x + 1e-6 || b.x + b.w <= a.x + 1e-6 || a.y + a.h <= b.y + 1e-6 || b.y + b.h <= a.y + 1e-6, why);
+      }));
+    }
   }
+  assert.deepEqual(C.layout(undefined, { x: 0, y: 0, w: 1, h: 1 }, 0), []);
 });
 test('잘라 쓰는 영역이 사진을 벗어나지 않는다', () => {
   for (const [w, h] of [[4000, 1000], [1000, 4000]]) for (const x of [0, 0.5, 1]) for (const zoom of [1, 3]) {
