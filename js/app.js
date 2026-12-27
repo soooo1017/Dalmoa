@@ -1,7 +1,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const MAX_SIDE = 1920; // 큰 원본은 메모리를 아끼려고 줄여서 보관한다
-  const VIEWS = ['start', 'hub', 'year', 'month', 'gallery', 'overview', 'design', 'words', 'done'];
+  const VIEWS = ['start', 'hub', 'year', 'month', 'gallery', 'design', 'words', 'done', 'saved'];
   const newState = () => ({
     year: Core.defaultYear(new Date()), keyword: '', phrase: '', style: 'full', ratio: '9:16',
     plans: {}, // { 사진 장수: 고른 배치 번호 }. 없으면 첫 번째
@@ -12,10 +12,11 @@
     months: Array.from({ length: 12 }, () => ({ photo: null, keyword: '', skipped: false })),
   });
   let state = newState();
-  // back: 고친 뒤 돌아갈 화면. 'overview'면 한 달만 고치고 바로 돌아간다
+  // back: 고친 뒤 돌아갈 화면. 한 해 문구는 프레임 고르기에서도 고친다
   let view = { name: 'start', month: 0, back: 'hub' };
   let cells = [];
   let saved = false;
+  let kept = false; // 만들어 둔 결과를 그대로 쓸 수 있는지
   let busy = false;
   let trimming = null; // 지금 3초를 고르고 있는 영상
 
@@ -32,16 +33,17 @@
     view = next;
     if (view.name !== 'month') mountTrim(null);
     if (view.name !== 'done') $('resultVid').pause();
+    if (!['done', 'saved'].includes(view.name)) kept = false;
     for (const v of VIEWS) $(v).hidden = v !== view.name;
     $('reset').hidden = view.name === 'start';
     document.body.dataset.view = view.name;
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-    ({ hub: renderHub, year: renderYear, month: renderMonth, gallery: renderGallery, overview: renderOverview, design: renderDesign, words: renderWords, done: renderDone }[view.name] || (() => {}))();
+    ({ hub: renderHub, year: renderYear, month: renderMonth, gallery: renderGallery, design: renderDesign, words: renderWords, done: renderDone }[view.name] || (() => {}))();
     scrollTo(0, 0);
   };
   const START = { name: 'start', month: 0, back: 'hub' };
   const trail = Trail(START, (s) => {
-    const needsPhoto = ['overview', 'design', 'words', 'done'].includes(s.name);
+    const needsPhoto = ['design', 'words', 'done', 'saved'].includes(s.name);
     show(!VIEWS.includes(s.name) || (needsPhoto && !filled().length) ? START : s);
   });
   const go = (name, opt = {}) => trail.go({ ...START, ...opt, name });
@@ -82,17 +84,21 @@
     $('yearLabel').textContent = `${state.year}년`;
     $('galleryState').textContent = state.pool.length ? `${state.pool.length}장 가져옴` : '모아서 고르기';
     $('monthState').textContent = n ? `${n}개월 고름` : '사진과 키워드';
-    $('toOverview').disabled = !n;
-    // 건너뛴 달은 빼고, 아직 고르지 않은 달은 빈 칸으로 보여준다
-    const list = state.months.flatMap((m, i) => (m.photo || !m.skipped ? [i] : []));
-    cells = paint($('hubCanvas'), list, { keyword: true, phrase: true, months: true });
-    $('hubCanvas').setAttribute('aria-label', `${state.year}년 미리보기, 사진 ${n}장`);
+    $('toDesign').disabled = !n;
+    $('count').textContent = n ? '달을 누르면 고칠 수 있어요.' : '사진을 한 장이라도 넣으면 프레임을 고를 수 있어요.';
+    $('grid').replaceChildren(...state.months.map((m, i) => {
+      const btn = make('button', { type: 'button', className: m.photo ? 'slot' : 'slot empty' });
+      btn.dataset.month = i;
+      if (m.photo) btn.append(make('img', { src: m.photo.url, alt: '' }));
+      btn.append(make('b', { textContent: m.photo ? label(i) : `${i + 1}월` }));
+      btn.setAttribute('aria-label', `${label(i)}, ${m.photo ? '고치기' : '사진 고르기'}`);
+      btn.onclick = () => go('month', { month: i });
+      return btn;
+    }));
   };
   $('toYear').onclick = () => go('year');
   $('toMonth').onclick = () => go('month', { month: nextMonth() });
   $('toGallery').onclick = () => go('gallery');
-  $('toOverview').onclick = () => go('overview');
-  $('hubCanvas').onclick = (e) => { const c = cellAt($('hubCanvas'), e); if (c) go('month', { month: c.month }); };
 
   // ---------- 전체 ----------
   for (let y = new Date().getFullYear(); y >= 2000; y--) $('yearSel').append(make('option', { value: y, textContent: `${y}년` }));
@@ -195,7 +201,7 @@
       if ($('pickedImg').src === p.url) $('pickedImg').src = url;
       URL.revokeObjectURL(p.url);
       Object.assign(p, { url, img });
-      if (['hub', 'overview', 'design'].includes(view.name)) show(view);
+      if (['hub', 'design'].includes(view.name)) show(view);
     } catch (e) { /* 대표 장면만 그대로 두고, 움직이는 부분은 새로 고른 3초를 쓴다 */ }
   };
   // 갤러리에서는 창으로 연다
@@ -212,7 +218,6 @@
   const renderMonth = () => {
     const i = view.month;
     const m = state.months[i];
-    const fromOverview = view.back === 'overview';
     $('progress').replaceChildren(...state.months.map((x, k) => make('i', { className: k === i ? 'now' : x.photo ? 'on' : '' })));
     $('monthTitle').textContent = `${i + 1}월`;
     $('monthCount').textContent = `${i + 1} / 12`;
@@ -227,20 +232,19 @@
     $('monthKwLabel').textContent = `${i + 1}월 키워드 (선택)`;
     $('monthKw').value = m.keyword;
     $('monthPrev').disabled = i === 0;
-    $('toHub').textContent = fromOverview ? '한눈에 보기' : '메인으로';
-    $('monthNext').textContent = i === 11 && !fromOverview ? '한눈에 보기' : m.photo || i === 11 ? '다음 달' : '건너뛰기';
+    $('monthNext').textContent = m.photo ? '다음 달' : '건너뛰기';
     $('monthNext').className = m.photo ? 'main' : '';
-    $('monthNext').disabled = i === 11 && (fromOverview || !filled().length);
+    $('monthNext').hidden = i === 11; // 12월 다음은 메인으로 돌아간다
+    $('toHub').className = i === 11 ? 'main' : '';
   };
   $('monthKw').oninput = () => { state.months[view.month].keyword = $('monthKw').value; };
-  $('monthPrev').onclick = () => back('month', { month: view.month - 1, back: view.back });
+  $('monthPrev').onclick = () => back('month', { month: view.month - 1 });
   $('monthNext').onclick = () => {
     const i = view.month;
     state.months[i].skipped = !state.months[i].photo;
-    if (i < 11) go('month', { month: i + 1, back: view.back });
-    else go('overview');
+    go('month', { month: i + 1 });
   };
-  $('toHub').onclick = () => back(filled().length ? view.back : 'hub');
+  $('toHub').onclick = () => back('hub');
 
   const loadImage = (url) => new Promise((ok, no) => {
     const img = new Image();
@@ -488,7 +492,6 @@
     clearTiles();
     const refresh = () => {
       tiles.forEach((t) => t.update());
-      $('galleryNext').disabled = !filled().length;
       state.months.forEach((m, i) => { const el = $(`pickedIn${i}`); if (el) el.textContent = !m.photo ? '한 장을 골라 주세요' : m.photo.clip && isLong(m.photo.clip) ? '누르면 구간을 바꿀 수 있어요' : '골랐어요'; });
     };
     const choose = async (entry, i) => {
@@ -532,25 +535,7 @@
     refresh();
   };
   $('galleryBack').onclick = () => back('hub');
-  $('galleryNext').onclick = () => go('overview');
 
-  // ---------- 한눈에 보기 ----------
-  const renderOverview = () => {
-    $('count').textContent = `${filled().length}개월을 골랐어요. 누르면 다시 고칠 수 있어요.`;
-    $('sumTitle').textContent = [`${state.year}년`, state.keyword.trim()].filter(Boolean).join(', ');
-    $('sumPhrase').textContent = state.phrase.trim() || '한 해 문구 없음';
-    $('grid').replaceChildren(...state.months.map((m, i) => {
-      const btn = make('button', { type: 'button', className: m.photo ? 'slot' : 'slot empty' });
-      btn.dataset.month = i;
-      if (m.photo) btn.append(make('img', { src: m.photo.url, alt: '' }));
-      btn.append(make('b', { textContent: m.photo ? label(i) : `${i + 1}월` }));
-      btn.setAttribute('aria-label', `${label(i)}, ${m.photo ? '고치기' : '사진 고르기'}`);
-      btn.onclick = () => go('month', { month: i, back: 'overview' });
-      return btn;
-    }));
-  };
-  $('summary').onclick = () => go('year', { back: 'overview' });
-  $('overviewBack').onclick = () => back('hub');
   $('toDesign').onclick = () => go('design');
 
   // ---------- 프레임 고르기 ----------
@@ -654,7 +639,7 @@
       editWords(k);
     };
   }
-  $('designBack').onclick = () => back('overview');
+  $('designBack').onclick = () => back('hub');
   $('toDone').onclick = () => go('done');
 
   // ---------- 월별 키워드 한 번에 적기 ----------
@@ -757,6 +742,7 @@
   };
 
   const renderDone = async () => {
+    if (kept) { if (result !== still) $('resultVid').play().catch(() => {}); return; } // 저장하고 되돌아왔으면 다시 만들지 않는다
     const mine = view;
     const alive = () => view === mine;
     const old = new Set([result, still].filter(Boolean));
@@ -806,17 +792,20 @@
     if (viaShare) making(`열리는 창에서 '${moving ? '비디오' : '이미지'} 저장'을 누르면 사진 앱에 들어가요.`);
     else making(moving ? '3초 영상으로 저장돼요.' : '사진 앱(갤러리)에 바로 넣으려면 이미지를 길게 눌러 저장하세요.');
   };
+  // 저장이 끝나면 마무리 화면으로 간다
+  const finished = (text) => { kept = true; $('savedNote').textContent = text; if (view.name === 'done') go('saved'); };
+  $('savedBack').onclick = () => back('done');
   const download = async (r) => {
     saved = true;
     if (window.saveImage) { $('saveMsg').textContent = await window.saveImage(r); return; }
     const a = make('a', { href: r.url, download: r.name });
     document.body.append(a); a.click(); a.remove();
-    $('saveMsg').textContent = r === still ? '저장이 시작되지 않으면 위 이미지를 길게 눌러 저장하세요.' : '저장을 시작했어요.';
+    finished(r === still ? '저장을 시작했어요. 저장되지 않았으면 이전으로 돌아가 이미지를 길게 눌러 저장하세요.' : '저장을 시작했어요.');
   };
   // 공유 창을 닫기만 했으면 그대로 두고, 열 수 없으면 fallback을 한다
   const share = async (r, fallback) => {
     $('saveMsg').textContent = '';
-    try { await navigator.share({ files: [r.file] }); saved = true; } catch (e) {
+    try { await navigator.share({ files: [r.file] }); saved = true; finished(''); } catch (e) {
       if (e.name !== 'AbortError') await fallback(r);
     }
   };

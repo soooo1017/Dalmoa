@@ -33,10 +33,10 @@
       <button id="toMonth" type="button"><b>월별</b><span id="monthState"></span></button>
       <button id="toGallery" type="button"><b>갤러리</b><span id="galleryState"></span></button>
     </div>
-    <h2>미리보기</h2>
-    <canvas id="hubCanvas" class="sheet" role="img"></canvas>
-    <p class="fine mid">달을 누르면 그 달로 가요. 사진은 내 기기 안에서만 처리돼요.</p>
-    <nav class="bar"><button id="toOverview" type="button" class="main">한눈에 보기</button></nav>
+    <p id="count" role="status"></p>
+    <div id="grid"></div>
+    <p class="fine mid">사진은 내 기기 안에서만 처리돼요.</p>
+    <nav class="bar"><button id="toDesign" type="button" class="main">프레임 고르기</button></nav>
   </section>
 
   <section id="year" class="narrow" hidden>
@@ -74,7 +74,7 @@
         <div class="acts"><button id="loadMore" type="button">사진 더 가져오기</button></div>
       </section>
     </div>
-    <nav class="bar"><button id="monthPrev" type="button">이전 달</button><button id="toHub" type="button"></button><button id="monthNext" type="button"></button></nav>
+    <nav class="bar"><button id="monthPrev" type="button">이전 달</button><button id="toHub" type="button">메인으로</button><button id="monthNext" type="button"></button></nav>
   </section>
 
   <section id="gallery" class="narrow" hidden>
@@ -83,15 +83,7 @@
     <button id="galleryLoad" type="button"></button>
     <p id="galleryNote" role="status"></p>
     <div id="galleryList"></div>
-    <nav class="bar"><button id="galleryBack" type="button">메인으로</button><button id="galleryNext" type="button" class="main">한눈에 보기</button></nav>
-  </section>
-
-  <section id="overview" hidden>
-    <h1>한눈에 보기</h1>
-    <p id="count"></p>
-    <button id="summary" type="button"><b id="sumTitle"></b><span id="sumPhrase"></span></button>
-    <div id="grid"></div>
-    <nav class="bar"><button id="overviewBack" type="button">더 입력하기</button><button id="toDesign" type="button" class="main">프레임 고르기</button></nav>
+    <nav class="bar"><button id="galleryBack" type="button" class="main">메인으로</button></nav>
   </section>
 
   <section id="design" hidden>
@@ -136,8 +128,15 @@
     <p id="saveHint" class="fine mid">사진 앱(갤러리)에 바로 넣으려면 이미지를 길게 눌러 저장하세요.</p>
     <p id="saveMsg" class="mid" role="status"></p>
     <div class="acts"><button id="share" type="button" hidden>공유하기</button><button id="stillSave" type="button" hidden>이미지로 저장</button></div>
-    <div class="then"><p>올해 정산이 끝났어요.<br><b>이제 내년 예산을 짜볼까요?</b></p><a class="btn" href="plan/index.html">예산 짜기</a></div>
     <nav class="bar"><button id="doneBack" type="button">이전으로</button><button id="download" type="button" class="main">내려받기</button></nav>
+  </section>
+
+  <section id="saved" class="narrow" hidden>
+    <h1>올해 정산이 끝났어요</h1>
+    <p id="savedNote" class="fine"></p>
+    <div class="then"><h2>이제 내년 예산을 짜볼까요?</h2>
+      <div class="pair"><img src="img/sample-sheet.webp" width="612" height="1056" alt=""><img src="img/sample-plan.webp" width="720" height="1280" alt="내년예산 예시. 스크랩북과 영수증 모양 예산서"></div></div>
+    <nav class="bar"><button id="savedBack" type="button">이전으로</button><a class="btn" href="plan/index.html">예산 짜기</a></nav>
   </section>
 </main>
 

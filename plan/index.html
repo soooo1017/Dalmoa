@@ -6,6 +6,7 @@
 <meta name="description" content="내년엔 어디에 마음을 쓸까요? 이루고 싶은 것들을 사진과 목표로 한 장에 담아보세요. 사진은 내 기기 밖으로 나가지 않아요.">
 <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/type.css"><link rel="stylesheet" href="style.css"></head><body>
+<header class="brand"><strong>내년예산</strong><button id="reset" type="button">처음부터 다시</button></header>
 <main id="areas" class="screen">
   <div class="body"><h1>내년엔 어디에<br>마음을 쓸까요?</h1><p>3개에서 10개까지 골라주세요.</p><div id="chips"></div>
   <form id="own"><label for="ownName">직접 추가</label><div><input id="ownName" maxlength="8" placeholder="예: 반려견" autocomplete="off" enterkeyhint="done"><button type="submit">추가</button></div></form></div>
@@ -13,24 +14,34 @@
 </main>
 <main id="board" class="screen" hidden>
   <div class="body two"><div id="view"><canvas id="canvas" role="img" aria-label="보드 미리보기. 칸을 누르면 채울 수 있어요"></canvas></div>
-  <div id="side"><h1 id="ask"></h1><p id="left"></p><div id="slots"></div>
+  <div id="edit"><div id="tabs" role="tablist" aria-label="보드 설정"></div><div id="side">
+    <div data-tab="채우기"><h1 id="ask"></h1><p id="left"></p><div id="slots"></div>
     <button id="bulk" type="button">사진 한꺼번에 넣기</button><button id="skip" type="button">이대로 완성하기</button>
-    <fieldset><legend>모양</legend><div id="styles"></div></fieldset>
-    <fieldset><legend>색상</legend><div id="colors"></div></fieldset>
-    <fieldset id="words"><legend>문구</legend><p class="fine">지우면 보드에서도 빠져요.</p>
+    <p class="fine">사진은 이 기기 밖으로 나가지 않아요.</p></div>
+    <div data-tab="모양"><div id="styles"></div></div>
+    <div data-tab="색상"><div id="colors"></div></div>
+    <div data-tab="문구" id="words"><p class="fine">지우면 보드에서도 빠져요.</p>
       <label for="title">제목</label><input id="title" maxlength="18" autocomplete="off" enterkeyhint="done">
       <label for="line">한마디</label><input id="line" maxlength="28" autocomplete="off" enterkeyhint="done">
       <div class="onlySheet"><label for="total">합계</label><input id="total" maxlength="18" autocomplete="off" enterkeyhint="done"></div>
       <div class="onlySheet"><label for="stamp">도장</label><input id="stamp" maxlength="4" autocomplete="off" enterkeyhint="done"></div>
-      <button id="wordsReset" type="button">기본 문구로</button></fieldset>
-    <div id="type"></div>
-    <p class="fine">사진은 이 기기 밖으로 나가지 않아요.</p></div></div>
+      <button id="wordsReset" type="button">기본 문구로</button></div>
+    <div data-tab="글꼴" id="type"></div></div></div></div>
   <div class="foot"><button type="button" data-to="areas">이전으로</button><button class="main" id="next" type="button"></button></div>
 </main>
 <main id="finish" class="screen" hidden>
-  <div class="body center"><h1>내년 예산이 나왔어요</h1><img id="result" alt="완성한 내년예산 보드"><p id="note" role="status"></p><a href="../index.html">첫 화면으로</a></div>
+  <div class="body center"><h1>내년 예산이 나왔어요</h1><img id="result" alt="완성한 내년예산 보드"><p id="note" role="status"></p></div>
   <div class="foot"><button type="button" data-to="board">이전으로</button><button class="main" id="save" type="button">이미지 저장</button></div>
 </main>
+<main id="saved" class="screen" hidden>
+  <div class="body center"><h1>내년 예산이 끝났어요</h1><p id="savedNote"></p><img id="savedImg" alt="저장한 내년예산 보드"></div>
+  <div class="foot"><button type="button" data-to="finish">이전으로</button><a class="btn" href="../index.html">첫 화면으로</a></div>
+</main>
+<dialog id="resetDlg" aria-labelledby="resetTitle">
+  <h2 id="resetTitle">처음부터 다시 할까요?</h2>
+  <p>넣은 사진과 목표가 모두 사라져요. 내 기기의 원본 사진은 그대로예요.</p>
+  <div><button id="resetYes" type="button" class="main">다시 시작</button><button id="resetNo" type="button">계속 만들기</button></div>
+</dialog>
 <dialog id="fill" aria-labelledby="fName"><form method="dialog" id="fForm">
   <div class="top"><h2 id="fName"></h2><button type="submit" value="close">닫기</button></div>
   <div class="scroll"><div id="shot"><canvas id="crop" tabindex="0" role="img" aria-label="이 칸의 미리보기. 화살표 키로 글자를 옮길 수 있어요"></canvas></div>

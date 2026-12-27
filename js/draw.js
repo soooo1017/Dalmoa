@@ -41,7 +41,6 @@
   };
 
   const drawPhoto = (ctx, item, x, y, w, h) => {
-    if (!item.img) { ctx.fillStyle = item.blank; ctx.fillRect(x, y, w, h); return; }
     const r = Core.cropRect(item.w, item.h, w, h, item.crop);
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
@@ -71,7 +70,7 @@
   };
 
   // plan: Core.PLANS의 배치
-  // data: { year, style, ratio, color, type, plan, keyword, phrase, items: [{ month, img|null, w, h, crop, keyword }] }
+  // data: { year, style, ratio, color, type, plan, keyword, phrase, items: [{ month, img, w, h, crop, keyword }] }
   const render = (canvas, data) => {
     const H = HEIGHT[data.ratio];
     const bg = data.color || DEFAULT[data.style];
@@ -113,7 +112,6 @@
       lines.forEach((l, i) => p.text(l, W / 2, H - bottom + gap + i * lh + size * 1.03));
     }
 
-    const blank = bg === '#add8e6' ? '#ffffff' : '#add8e6';
     const caption = data.style === 'frame' ? (tall ? 56 : 44) * p.size('months') : 0;
     const cells = Core.layout(plan, { x: t.margin, y: top, w: W - t.margin * 2, h: H - top - bottom }, t.gap, caption);
     if (inCell) {
@@ -136,12 +134,8 @@
     return cells.map((c, i) => {
       const item = data.items[i];
       const box = { x: c.x, y: c.y, w: c.w, h: c.h - caption, month: item.month };
-      drawPhoto(ctx, { ...item, blank }, box.x, box.y, box.w, box.h);
-      if (!item.img) {
-        ctx.fillStyle = DARK; ctx.textAlign = 'center';
-        fit(p, 'months', `${item.month + 1}월`, 44 * p.size('months'), box.w);
-        p.text(`${item.month + 1}월`, box.x + box.w / 2, box.y + box.h / 2 + 15);
-      } else if (!caption) overlay(p, item, box);
+      drawPhoto(ctx, item, box.x, box.y, box.w, box.h);
+      if (!caption) overlay(p, item, box);
       else {
         const text = `${item.month + 1}월${item.keyword ? ` ${item.keyword}` : ''}`;
         ctx.fillStyle = t.ink; ctx.textAlign = 'left';

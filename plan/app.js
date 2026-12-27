@@ -28,7 +28,7 @@ const show = (name) => {
   hideToast();
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== name; });
   if (name === 'areas') drawChips();
-  if (name === 'board') drawBoard();
+  if (name === 'board') { saved = false; drawBoard(); }
   if (name === 'finish') finish();
 };
 const trail = Trail({ name: 'areas' }, (s) => { if ($('fill').open) $('fill').close(); show(s.name); });
@@ -66,10 +66,25 @@ $('own').onsubmit = (e) => {
 // ---------- 보드 ----------
 let cells = [], frame = 0;
 const paint = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { cells = Board.render($('canvas'), board(), { scale: 0.7, guide: true }); }); };
+// 설정은 탭으로 나눠 하나씩 보여준다
+const TABS = [...document.querySelectorAll('[data-tab]')];
+const openTab = (name) => {
+  TABS.forEach((t) => { t.hidden = t.dataset.tab !== name; });
+  [...$('tabs').children].forEach((b) => { const on = b.textContent === name; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  $('side').scrollTop = 0;
+};
+$('tabs').append(...TABS.map((t, i) => {
+  const b = el('button', { type: 'button', textContent: t.dataset.tab, id: `tab${i}` });
+  b.setAttribute('role', 'tab'); t.setAttribute('role', 'tabpanel'); t.setAttribute('aria-labelledby', b.id);
+  b.onclick = () => openTab(t.dataset.tab);
+  b.onkeydown = (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; const n = $('tabs').children[(i + d + TABS.length) % TABS.length]; n.click(); n.focus(); };
+  return b;
+}));
+openTab('채우기');
 const drawBoard = () => {
   const list = items(), empty = list.find(todo), n = list.filter((s) => !todo(s)).length;
   $('ask').textContent = empty ? (empty.img ? `${empty.name} 목표를 적어주세요` : `${empty.name} 칸을 채워주세요`) : '모든 칸을 채웠어요';
-  $('left').textContent = empty ? `${list.length}칸 중 ${n}칸 채움. 칸을 누르면 사진과 목표를 넣을 수 있어요.` : '칸을 누르면 언제든 고칠 수 있어요.';
+  $('left').textContent = empty ? `${list.length}칸 중 ${n}칸 채웠어요. 칸을 눌러도 채울 수 있어요.` : '칸을 누르면 언제든 고칠 수 있어요.';
   $('next').textContent = empty ? (empty.img ? `${empty.name} 목표 적기` : `${empty.name} 채우기`) : '보드 완성하기';
   $('next').onclick = () => (empty ? openFill(empty) : go('finish'));
   $('slots').replaceChildren(...list.map((s) => {
@@ -194,21 +209,27 @@ $('fill').onclose = () => { now = null; document.body.append($('toast')); drawBo
 // ---------- 완성 ----------
 let result = null;
 const finish = async () => {
-  $('note').textContent = isApple ? "열리는 창에서 '이미지 저장'을 누르면 사진 앱에 들어가요." : ''; saved = false; await fonts; const c = el('canvas'); Board.render(c, board());
+  if (saved) return; // 저장하고 되돌아왔으면 그대로 보여준다
+  $('note').textContent = isApple ? "열리는 창에서 '이미지 저장'을 누르면 사진 앱에 들어가요." : ''; await fonts; const c = el('canvas'); Board.render(c, board());
   const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.93));
   if (result) URL.revokeObjectURL(result.url); result = { blob, url: URL.createObjectURL(blob) }; $('result').src = result.url;
 };
 // 아이폰은 내려받으면 파일 앱에 들어가므로, 사진 앱에 넣을 수 있는 공유 창을 연다. 아이패드는 Mac으로 표시된다
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 let saved = false;
+// 저장이 끝나면 마무리 화면으로 간다
+const finished = (text) => { saved = true; $('savedNote').textContent = text; $('savedImg').src = result.url; go('saved'); };
 $('save').onclick = async () => {
   if (!result) return; const name = `내년예산-${YEAR}.jpg`, file = new File([result.blob], name, { type: 'image/jpeg' });
   if (isApple && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); saved = true; return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file] }); finished(''); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  saved = true; const a = el('a', { href: result.url, download: name }); document.body.append(a); a.click(); a.remove();
-  $('note').textContent = '저장이 시작되지 않으면 위 이미지를 길게 눌러 저장하세요.';
+  const a = el('a', { href: result.url, download: name }); document.body.append(a); a.click(); a.remove();
+  finished('저장을 시작했어요. 저장되지 않았으면 아래 이미지를 길게 눌러 저장하세요.');
 };
+$('reset').onclick = () => trail.open($('resetDlg'));
+$('resetNo').onclick = () => $('resetDlg').close();
+$('resetYes').onclick = () => { state.slots = {}; state.chosen = []; location.href = '../index.html'; };
 // 아무것도 보관하지 않으므로, 저장 전에 닫으려 하면 한 번 묻는다
 addEventListener('beforeunload', (e) => { if (!saved && Object.values(state.slots).some(isFull)) { e.preventDefault(); e.returnValue = ''; } });
 
