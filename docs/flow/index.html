@@ -25,7 +25,7 @@ h1,h2,h3,p,ul{margin:0}h1{font-size:clamp(32px,4.4vw,46px);line-height:1.12;lett
 @media(max-width:680px){.diff{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header class="band"><div class="in"><h1>올해정산 내년예산 페이지 흐름도</h1><p class="lead" style="margin-top:12px">첫 화면에서 정산이나 예산을 고릅니다. 정산을 저장하면 마무리 화면에서 예산으로 이어지고, 예산만 따로 만들 수도 있습니다. 모두 지금 웹에서 동작하는 실제 화면입니다.</p></div></header>
-<section class="band new"><div class="in"><h2>올해정산: 들어가서 입력하기</h2><p class="lead">메인의 세 버튼은 어느 것부터 해도 됩니다. 열두 달 칸을 눌러 그 달로 바로 갈 수도 있습니다. 사진은 월별과 갤러리 어디서 가져와도 양쪽에서 똑같이 보입니다.</p><p class="hint">옆으로 밀면 다음 단계가 보입니다.</p><div class="scroll" tabindex="0" role="region" aria-label="정산 입력 단계"><div class="flow" id="f1"></div></div></div></section>
+<section class="band new"><div class="in"><h2>올해정산: 들어가서 입력하기</h2><p class="lead">메인에서 달 칸을 누르면 그 달부터 한 달씩 채웁니다. 사진이 많으면 갤러리에서 한 번에 가져와 고를 수도 있습니다. 사진은 월별과 갤러리 어디서 가져와도 양쪽에서 똑같이 보입니다.</p><p class="hint">옆으로 밀면 다음 단계가 보입니다.</p><div class="scroll" tabindex="0" role="region" aria-label="정산 입력 단계"><div class="flow" id="f1"></div></div></div></section>
 <section class="band now"><div class="in"><h2>올해정산: 완성하고 저장하기</h2><p class="lead">사진이 한 장이라도 있으면 메인에서 프레임 고르기로 갑니다. 저장하면 마무리 화면으로 넘어갑니다.</p><div class="scroll" tabindex="0" role="region" aria-label="정산 완성 단계"><div class="flow short" id="f2"></div></div></div></section>
 <section class="band plan"><div class="in"><h2>내년예산: 채우고 저장하기</h2><p class="lead">첫 화면이나 정산 마무리 화면의 '예산 짜기'로 들어옵니다. 보드 설정은 채우기, 모양, 색상, 문구, 글꼴 탭으로 나뉘고 미리보기는 늘 위에 보입니다.</p><div class="scroll" tabindex="0" role="region" aria-label="예산 단계"><div class="flow" id="f3"></div></div></div></section>
 <section class="band"><div class="in"><h2>돌아가서 고치는 길</h2><div class="diff">
@@ -43,8 +43,8 @@ const arrow=(t)=>`<div class="go">${t}<svg viewBox="0 0 56 14" aria-hidden="true
 const S=(n,t,d)=>`<div class="step"><img src="${n}.jpg" width="585" height="1170" alt="${t} 화면"><h3>${t}</h3><p>${d}</p></div>`;
 const put=(id,list)=>{document.getElementById(id).innerHTML=list.join('')};
 const loop=(cls,t,list)=>`<div class="loop ${cls}"><b>${t}</b><div>${list.join('')}</div></div>`;
-put('f1',[S('a1','1. 시작','올해정산과 내년예산 중 하나를 고릅니다.'),arrow('정산하기'),S('a2','2. 메인','세 버튼과 열두 달 칸이 있습니다.'),arrow('2026년'),
-S('a3','2-1. 2026년','연도, 한 해 키워드, 한 해 문구를 정합니다. 완료하면 메인으로 돌아갑니다.'),arrow('메인에서<br>갤러리'),S('a4','2-2. 갤러리','여러 장을 가져와 달별로 보고 한 장씩 고릅니다.'),arrow('메인에서<br>월별'),
+put('f1',[S('a1','1. 시작','올해정산과 내년예산 중 하나를 고릅니다.'),arrow('정산하기'),S('a2','2. 메인','2026년과 갤러리 버튼, 열두 달 칸이 있습니다.'),arrow('2026년'),
+S('a3','2-1. 2026년','연도, 한 해 키워드, 한 해 문구를 정합니다. 완료하면 메인으로 돌아갑니다.'),arrow('메인에서<br>갤러리'),S('a4','2-2. 갤러리','여러 장을 가져와 달별로 보고 한 장씩 고릅니다.'),arrow('메인에서<br>달 칸'),
 loop('','1월~12월 반복',[S('a5','2-3. 월별','사진을 여러 장 가져옵니다.'),arrow('가져온<br>뒤'),S('a6','2-3. 그 달 사진만','그 달에 찍은 사진 중에서 고릅니다.'),arrow('사진<br>선택'),S('a7','2-3. 고른 뒤','키워드를 적고 다음 달로 갑니다. 12월을 마치면 메인으로 갑니다.')])]);
 put('f2',[S('a8','2. 메인, 채운 뒤','고른 사진과 키워드가 칸에 바로 보입니다.'),arrow('프레임<br>고르기'),S('a9','3. 프레임 고르기','프레임, 비율, 배치, 색상, 문구, 글꼴을 정합니다.'),arrow('완성하기'),S('a10','4. 완성','이미지로 저장합니다. 영상을 넣었으면 영상 저장도 나옵니다.'),arrow('이미지<br>저장'),S('a11','5. 마무리','내년예산을 안내합니다. 예산 짜기를 누르면 아래로 이어집니다.')]);
 put('f3',[S('b1','1. 영역 고르기','마음을 쓸 곳을 3개에서 10개까지 고릅니다.'),arrow('시작하기'),S('b2','2. 채우기','빈 칸을 차례로 안내합니다. 사진 여러 장을 한 번에 가져올 수도 있습니다.'),arrow('칸<br>채우기'),

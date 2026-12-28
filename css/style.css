@@ -54,9 +54,9 @@ main{max-width:1112px;margin:auto;padding:24px 16px 120px}
 .then{margin-top:18px;padding:20px 16px;background:var(--btn);color:#fff;border-radius:14px;text-align:center;overflow:hidden}.then .pair{position:relative;width:min(56%,(100dvh - 400px)*.5625);min-width:96px;margin:18px auto 0}
 
 #hub{max-width:480px;margin:auto}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.three button{display:grid;gap:3px;padding:14px 6px;border-radius:12px;background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
-.three b{font-size:20px;line-height:1.2}.three span{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.menu button{display:grid;gap:3px;padding:14px 6px;border-radius:12px;background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+.menu b{font-size:20px;line-height:1.2}.menu span{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hub .fine{margin-top:12px}
 
 #progress{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-bottom:20px}

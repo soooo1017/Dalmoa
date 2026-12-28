@@ -9,7 +9,7 @@
     color: null, // 고르기 전에는 프레임마다 정해진 기본 색
     show: { keyword: true, phrase: true, months: true }, // 입력했어도 이미지에서 뺄 수 있다
     pool: [], // 가져온 사진. 월별과 갤러리가 함께 쓴다. { id, key, file, date, thumb }
-    months: Array.from({ length: 12 }, () => ({ photo: null, keyword: '', skipped: false })),
+    months: Array.from({ length: 12 }, () => ({ photo: null, keyword: '' })),
   });
   let state = newState();
   // back: 고친 뒤 돌아갈 화면. 한 해 문구는 프레임 고르기에서도 고친다
@@ -74,18 +74,13 @@
   $('start').querySelector('button').onclick = () => go('hub');
 
   // ---------- 전체 / 월별 ----------
-  const nextMonth = () => {
-    const i = state.months.findIndex((m) => !m.photo && !m.skipped);
-    return i < 0 ? 0 : i;
-  };
   const renderHub = () => {
     const n = filled().length;
     $('yearState').textContent = state.keyword.trim() || state.phrase.trim() || '키워드와 문구';
     $('yearLabel').textContent = `${state.year}년`;
     $('galleryState').textContent = state.pool.length ? `${state.pool.length}장 가져옴` : '모아서 고르기';
-    $('monthState').textContent = n ? `${n}개월 고름` : '사진과 키워드';
     $('toDesign').disabled = !n;
-    $('count').textContent = n ? '달을 누르면 고칠 수 있어요.' : '사진을 한 장이라도 넣으면 프레임을 고를 수 있어요.';
+    $('count').textContent = n ? `${n}개월을 골랐어요. 달을 누르면 고칠 수 있어요.` : '달을 눌러 사진을 넣어주세요. 한 장만 있어도 돼요.';
     $('grid').replaceChildren(...state.months.map((m, i) => {
       const btn = make('button', { type: 'button', className: m.photo ? 'slot' : 'slot empty' });
       btn.dataset.month = i;
@@ -97,7 +92,6 @@
     }));
   };
   $('toYear').onclick = () => go('year');
-  $('toMonth').onclick = () => go('month', { month: nextMonth() });
   $('toGallery').onclick = () => go('gallery');
 
   // ---------- 전체 ----------
@@ -242,7 +236,6 @@
   $('monthPrev').onclick = () => back('month', { month: view.month - 1 });
   $('monthNext').onclick = () => {
     const i = view.month;
-    state.months[i].skipped = !state.months[i].photo;
     go('month', { month: i + 1 });
   };
   $('toHub').onclick = () => back('hub');
@@ -333,7 +326,7 @@
       const p = await readPhoto(entry);
       if (owner !== state) { release(p); return false; }
       drop(i);
-      Object.assign(state.months[i], { photo: { ...p, poolId: entry.id }, skipped: false });
+      Object.assign(state.months[i], { photo: { ...p, poolId: entry.id } });
       if (p.clip) {
         p.clip.turn = {};
         if (isLong(p.clip)) loadFilm(p.clip);
