@@ -75,7 +75,7 @@
     }));
     const size = make('input', { type: 'range', min: 0.6, max: 1.8, step: 0.02 }), pct = make('b');
     size.oninput = () => { put({ size: Number(size.value) }); draw(); change(); };
-    const reset = make('button', { type: 'button', className: 'tReset', textContent: '처음대로' });
+    const reset = make('button', { type: 'button', className: 'tReset', textContent: '초기화' });
     reset.onclick = () => { delete get().type.el[part]; draw(); change(); };
     const put = (v) => { const t = get().type; t.el[part] = { ...t.el[part], ...v }; };
     const draw = () => {

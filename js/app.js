@@ -223,6 +223,7 @@
     $('monthCount').textContent = `${i + 1} / 12`;
     $('pickText').textContent = `${i + 1}월 사진·영상 고르기`;
     $('picked').hidden = !m.photo;
+    $('removePhoto').textContent = m.photo && m.photo.clip ? '영상 제외' : '사진 제외';
     if (m.photo) $('pickedImg').src = m.photo.url; else $('pickedImg').removeAttribute('src');
     $('pickedImg').alt = `고른 ${i + 1}월 사진`;
     $('pickedImg').hidden = Boolean(m.photo && m.photo.clip);
@@ -529,7 +530,7 @@
     }
     if (state.pool.length && none.length) list.push(make('p', { className: 'fine', textContent: `가져온 사진이 없는 달: ${none.join(', ')}` }));
     $('galleryList').replaceChildren(...list);
-    $('galleryLoad').textContent = state.pool.length ? '사진 더 가져오기' : '사진 가져오기';
+    $('galleryLoad').textContent = state.pool.length ? '사진 추가하기' : '사진 가져오기';
     $('galleryLoad').className = state.pool.length ? '' : 'main';
     note('');
     refresh();
@@ -753,10 +754,10 @@
     $('resultVid').removeAttribute('src');
     $('resultVid').load(); // 재생하던 영상을 놓은 다음에 지운다
     old.forEach((r) => URL.revokeObjectURL(r.url));
-    $('doneTitle').textContent = '완성했어요';
+    $('doneTitle').textContent = `${state.year}년도 정산`;
     $('saveMsg').textContent = '';
     $('download').disabled = true;
-    $('download').textContent = '저장';
+    $('download').textContent = clips().length ? '영상 저장' : '이미지 저장';
     $('share').hidden = $('stillSave').hidden = true;
     making('');
     const c = make('canvas');
@@ -782,13 +783,13 @@
       }
     }
     const moving = result !== still;
-    $('doneTitle').textContent = '완성했어요';
+    $('doneTitle').textContent = `${state.year}년도 정산`;
     $('download').disabled = false;
     $('stillSave').hidden = !moving;
     viaShare = isApple && canShare(result);
     $('share').hidden = !canShare(result) || viaShare;
     const what = moving ? '영상' : '이미지';
-    $('download').textContent = viaShare || moving ? `${what} 저장` : '내려받기';
+    $('download').textContent = `${what} 저장`;
     if (viaShare) making(`열리는 창에서 '${moving ? '비디오' : '이미지'} 저장'을 누르면 사진 앱에 들어가요.`);
     else making(moving ? '3초 영상으로 저장돼요.' : '사진 앱(갤러리)에 바로 넣으려면 이미지를 길게 눌러 저장하세요.');
   };

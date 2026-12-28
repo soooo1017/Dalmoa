@@ -16,7 +16,7 @@
   <div class="body two"><div id="view"><canvas id="canvas" role="img" aria-label="보드 미리보기. 칸을 누르면 채울 수 있어요"></canvas></div>
   <div id="edit"><div id="tabs" role="tablist" aria-label="보드 설정"></div><div id="side">
     <div data-tab="채우기"><h1 id="ask"></h1><p id="left"></p><div id="slots"></div>
-    <button id="bulk" type="button">사진 한꺼번에 넣기</button><button id="skip" type="button">이대로 완성하기</button>
+    <button id="bulk" type="button">사진 가져오기</button><button id="skip" type="button">완성하기</button>
     <p class="fine">사진은 이 기기 밖으로 나가지 않아요.</p></div>
     <div data-tab="모양"><div id="styles"></div></div>
     <div data-tab="색상"><div id="colors"></div></div>
@@ -25,12 +25,12 @@
       <label for="line">한마디</label><input id="line" maxlength="28" autocomplete="off" enterkeyhint="done">
       <div class="onlySheet"><label for="total">합계</label><input id="total" maxlength="18" autocomplete="off" enterkeyhint="done"></div>
       <div class="onlySheet"><label for="stamp">도장</label><input id="stamp" maxlength="4" autocomplete="off" enterkeyhint="done"></div>
-      <button id="wordsReset" type="button">기본 문구로</button></div>
+      <button id="wordsReset" type="button">초기화</button></div>
     <div data-tab="글꼴" id="type"></div></div></div></div>
   <div class="foot"><button type="button" data-to="areas">이전으로</button><button class="main" id="next" type="button"></button></div>
 </main>
 <main id="finish" class="screen" hidden>
-  <div class="body center"><h1>내년 예산이 나왔어요</h1><img id="result" alt="완성한 내년예산 보드"><p id="note" role="status"></p></div>
+  <div class="body center"><h1 id="doneTitle"></h1><img id="result" alt="완성한 내년예산 보드"><p id="note" role="status"></p></div>
   <div class="foot"><button type="button" data-to="board">이전으로</button><button class="main" id="save" type="button">이미지 저장</button></div>
 </main>
 <main id="saved" class="screen" hidden>
@@ -43,14 +43,14 @@
   <div><button id="resetYes" type="button" class="main">다시 시작</button><button id="resetNo" type="button">계속 만들기</button></div>
 </dialog>
 <dialog id="fill" aria-labelledby="fName"><form method="dialog" id="fForm">
-  <div class="top"><h2 id="fName"></h2><button type="submit" value="close">닫기</button></div>
+  <div class="top"><h2 id="fName"></h2><button type="submit" value="close">완료</button></div>
   <div class="scroll"><div id="shot"><canvas id="crop" tabindex="0" role="img" aria-label="이 칸의 미리보기. 화살표 키로 글자를 옮길 수 있어요"></canvas></div>
     <p id="tip" class="fine"></p><button id="pick" type="button"></button>
     <label for="goal">목표</label><input id="goal" maxlength="30" autocomplete="off" enterkeyhint="done">
     <label class="zoom" id="sizeRow"><span>글자 크기</span><input id="size" type="range" min="0.6" max="2" step="0.02"></label>
     <label class="zoom" id="zoomRow"><span>사진 크기</span><input id="zoom" type="range" min="1" max="3" step="0.02"></label>
-    <button id="labelReset" type="button">글자 자리 처음대로</button>
-    <button id="clear" class="link" type="button">이 칸 비우기</button></div>
+    <button id="labelReset" type="button">초기화</button>
+    <button id="clear" class="link" type="button">사진 제외</button></div>
   <div class="foot"><button class="main" type="button" id="nextSlot"></button></div>
 </form></dialog>
 <input id="one" type="file" accept="image/*" hidden><input id="many" type="file" accept="image/*" multiple hidden>

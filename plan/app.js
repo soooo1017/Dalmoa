@@ -85,7 +85,7 @@ const drawBoard = () => {
   const list = items(), empty = list.find(todo), n = list.filter((s) => !todo(s)).length;
   $('ask').textContent = empty ? (empty.img ? `${empty.name} 목표를 적어주세요` : `${empty.name} 칸을 채워주세요`) : '모든 칸을 채웠어요';
   $('left').textContent = empty ? `${list.length}칸 중 ${n}칸 채웠어요. 칸을 눌러도 채울 수 있어요.` : '칸을 누르면 언제든 고칠 수 있어요.';
-  $('next').textContent = empty ? (empty.img ? `${empty.name} 목표 적기` : `${empty.name} 채우기`) : '보드 완성하기';
+  $('next').textContent = empty ? (empty.img ? `${empty.name} 목표 적기` : `${empty.name} 채우기`) : '완성하기';
   $('next').onclick = () => (empty ? openFill(empty) : go('finish'));
   $('slots').replaceChildren(...list.map((s) => {
     const pic = el('span', { textContent: s.img ? '' : isFull(s) ? '글' : '+' }); if (s.img) pic.style.backgroundImage = `url(${s.thumb})`;
@@ -93,6 +93,7 @@ const drawBoard = () => {
   }));
   $('skip').hidden = !empty || !list.some(isFull);
   $('bulk').hidden = !list.some((s) => !s.img);
+  $('bulk').textContent = list.some((s) => s.img) ? '사진 추가하기' : '사진 가져오기';
   paint();
 };
 const pressed = (box, on) => [...box.children].forEach((b) => b.setAttribute('aria-pressed', b.value === on));
@@ -155,7 +156,7 @@ const drawCrop = () => {
   const cell = cellNow(), l = cell.label;
   if (movable() && l) { const ctx = c.getContext('2d'); ctx.setLineDash([10, 8]); ctx.lineWidth = 3 / k * 1.2; ctx.strokeStyle = '#fff'; ctx.strokeRect(l.x - 6, l.y - 6, l.w + 12, l.h + 12); ctx.lineDashOffset = 9; ctx.strokeStyle = '#8e0a1e'; ctx.strokeRect(l.x - 6, l.y - 6, l.w + 12, l.h + 12); }
   $('pick').textContent = now.img ? '사진 바꾸기' : '사진 고르기'; $('zoomRow').hidden = !now.img; $('sizeRow').hidden = !movable();
-  $('clear').hidden = !isFull(now); $('labelReset').hidden = !movable() || (now.label.x == null && now.label.y == null && now.label.size === 1);
+  $('clear').hidden = !now.img; $('labelReset').hidden = !movable() || (now.label.x == null && now.label.y == null && now.label.size === 1);
   $('tip').textContent = state.style === 'sheet' ? (now.img ? '사진을 끌어 옮길 수 있어요. 글자 자리는 스크랩북과 꽉 찬 사진에서 바꿀 수 있어요.' : '사진과 목표를 넣어주세요.') : movable() ? `점선 안의 글자를 끌면 글자가${now.img ? ', 사진을 끌면 사진이' : ''} 움직여요.` : '사진과 목표를 넣어주세요.';
 };
 const following = () => { const list = items(), i = list.indexOf(now); return [...list.slice(i + 1), ...list.slice(0, i)].find(todo); };
@@ -200,13 +201,14 @@ $('crop').onkeydown = (e) => {
   e.preventDefault(); const l = labelAt(); now.label.x = clamp(l.x + d[0] * 0.05); now.label.y = clamp(l.y + d[1] * 0.05); drawCrop();
 };
 $('clear').onclick = () => {
-  const s = now, old = { ...s }; Object.assign(s, blank()); openFill(s);
-  toast(`${s.name} 칸을 비웠어요.`, () => { Object.assign(s, old); if (now === s) openFill(s); else drawBoard(); });
+  const s = now, old = { ...s }, { img, thumb, crop } = blank(); Object.assign(s, { img, thumb, crop }); openFill(s); // 목표는 남긴다
+  toast(`${s.name} 사진을 제외했어요.`, () => { Object.assign(s, { img: old.img, thumb: old.thumb, crop: old.crop }); if (now === s) openFill(s); else drawBoard(); });
 };
 $('nextSlot').onclick = () => { const n = following(); if (n) { drawBoard(); openFill(n); } else $('fill').close(); };
 $('fill').onclose = () => { now = null; document.body.append($('toast')); drawBoard(); };
 
 // ---------- 완성 ----------
+$('doneTitle').textContent = `${YEAR}년도 예산`;
 let result = null;
 const finish = async () => {
   if (saved) return; // 저장하고 되돌아왔으면 그대로 보여준다
