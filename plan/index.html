@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="내년엔 어디에 마음을 쓸까요? 이루고 싶은 것들을 사진·영상과 목표로 한 장에 담아보세요. 사진과 영상은 내 기기 밖으로 나가지 않아요.">
 <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../css/type.css"><link rel="stylesheet" href="../css/trim.css"><link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="../css/type.css"><link rel="stylesheet" href="../css/trim.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="free.css"></head><body>
 <header class="brand"><strong>내년예산</strong><button id="reset" type="button">처음부터 다시</button></header>
 <main id="areas" class="screen">
   <div class="body"><h1>내년엔 어디에<br>마음을 쓸까요?</h1><p>3개에서 10개까지 골라주세요.</p><div id="chips"></div>
@@ -18,8 +18,10 @@
     <div data-tab="채우기"><h1 id="ask"></h1><p id="left"></p><div id="slots"></div>
     <button id="bulk" type="button">사진 가져오기</button><button id="skip" type="button">완성하기</button>
     <p class="fine">사진과 영상은 이 기기 밖으로 나가지 않아요.</p></div>
-    <div data-tab="모양"><div id="styles"></div></div>
-    <div data-tab="색상"><div id="colors"></div></div>
+    <div data-tab="모양"><div id="styles"></div>
+      <div id="layout"><p class="cap">배치</p><div id="layouts" class="seg"><button type="button" value="fixed">정해진 배치</button><button type="button" value="free">자유 배치</button></div>
+      <button id="toFree" type="button" hidden>배치 고치기</button><p class="fine">자유 배치에서는 사진, 글, 스티커를 원하는 만큼 넣고 마음대로 옮길 수 있어요.</p></div></div>
+    <div data-tab="색상"><div id="colors" class="hues"></div></div>
     <div data-tab="문구" id="words"><p class="fine">지우면 보드에서도 빠져요.</p>
       <label for="title">제목</label><input id="title" maxlength="18" autocomplete="off" enterkeyhint="done">
       <label for="line">한마디</label><input id="line" maxlength="28" autocomplete="off" enterkeyhint="done">
@@ -28,6 +30,28 @@
       <button id="wordsReset" type="button">초기화</button></div>
     <div data-tab="글꼴" id="type"></div></div></div></div>
   <div class="foot"><button type="button" data-to="areas">이전으로</button><button class="main" id="next" type="button"></button></div>
+</main>
+<main id="free" class="screen" hidden>
+  <div id="fHead"><h1>자유 배치</h1>
+    <button id="undo" type="button" aria-label="되돌리기"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 010 12h-3"/></svg></button>
+    <button id="redo" type="button" aria-label="다시 하기"><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a6 6 0 000 12h3"/></svg></button>
+    <button type="button" data-to="board">완료</button></div>
+  <div id="stage"><canvas id="desk" tabindex="0" role="application" aria-label="자유 배치 보드. 눌러서 고르고, 화살표 키로 옮기고, 대괄호 키로 돌리고, 더하기와 빼기 키로 크기를 바꿔요"></canvas></div>
+  <nav class="tools" id="addTools" aria-label="더하기">
+    <button type="button" data-do="topic"><svg viewBox="0 0 24 24"><path d="M4 4h16v10H4zM7 18h10M9 21h6"/></svg>주제</button>
+    <button type="button" data-do="photo"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15 9h.01"/></svg>사진</button>
+    <button type="button" data-do="text"><svg viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>글</button>
+    <button type="button" data-do="sticker"><svg viewBox="0 0 24 24"><path d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2h7zM13 20v-5a2 2 0 012-2h5M9 9h.01M14 9h.01"/></svg>스티커</button>
+    <button type="button" data-do="color"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/></svg>배경</button>
+    <button type="button" data-do="font"><svg viewBox="0 0 24 24"><path d="M3 19L9 5l6 14M5 15h8M17 12h4M19 12v7"/></svg>글꼴</button>
+    <button type="button" data-do="tidy"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>정돈</button></nav>
+  <nav class="tools" id="itemTools" aria-label="고른 것" hidden>
+    <button type="button" data-do="edit"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>고치기</button>
+    <button type="button" data-do="copy"><svg viewBox="0 0 24 24"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg>복사</button>
+    <button type="button" data-do="front"><svg viewBox="0 0 24 24"><path d="M5 4h14M12 20V9M7 13l5-5 5 5"/></svg>맨 앞</button>
+    <button type="button" data-do="behind"><svg viewBox="0 0 24 24"><path d="M5 20h14M12 4v11M7 11l5 5 5-5"/></svg>맨 뒤</button>
+    <button type="button" data-do="remove"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>제외</button>
+    <button type="button" data-do="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>완료</button></nav>
 </main>
 <main id="finish" class="screen" hidden>
   <div class="body center"><h1 id="doneTitle"></h1><img id="result" alt="완성한 내년예산 보드"><video id="resultVid" aria-label="완성한 움직이는 내년예산 보드" autoplay loop muted playsinline hidden></video><p id="note" role="status"></p><button id="stillSave" type="button" hidden>이미지 저장</button></div>
@@ -53,6 +77,23 @@
     <button id="clear" class="link" type="button">사진 제외</button></div>
   <div class="foot"><button class="main" type="button" id="nextSlot"></button></div>
 </form></dialog>
+<dialog id="topicDlg" class="pop" aria-labelledby="topicTitle"><form method="dialog"><div class="top"><h2 id="topicTitle"></h2><button type="button" data-close></button></div><div class="in">
+  <div id="topicWords"><label for="tName">주제</label><input id="tName" maxlength="8" placeholder="예: 반려견" autocomplete="off" enterkeyhint="done"><div id="tNames"></div>
+    <label for="tGoal">목표</label><input id="tGoal" maxlength="30" autocomplete="off" enterkeyhint="done"></div>
+  <p class="cap">사진·영상</p><canvas id="tShot" role="img" aria-label="사진 미리보기. 끌어서 보이는 부분을 옮길 수 있어요" hidden></canvas><button id="tPick" type="button"></button><div id="tTrim"></div>
+  <label class="zoom" id="tZoomRow"><span>보이는 크기</span><input id="tZoom" type="range" min="1" max="3" step="0.02"></label>
+  <div id="tShape"><p class="cap">모양</p><div id="tRatios" class="seg"></div></div><button id="tClear" class="link" type="button"></button></div>
+  <div class="end"><button class="main" type="submit">보드에 넣기</button></div></form></dialog>
+<dialog id="textDlg" class="pop" aria-labelledby="textTitle"><form method="dialog"><div class="top"><h2 id="textTitle"></h2><button type="button" data-close></button></div><div class="in">
+  <label for="tWords">글</label><textarea id="tWords" rows="2" maxlength="80" placeholder="예: 천천히, 꾸준히"></textarea>
+  <p class="cap">디자인</p><div id="tLooks" class="seg"></div>
+  <p class="cap" id="tInkName"></p><div id="tInks" class="hues"></div></div>
+  <div class="end"><button class="main" type="submit">보드에 넣기</button></div></form></dialog>
+<dialog id="stickerDlg" class="pop" aria-labelledby="stickerTitle"><div><div class="top"><h2 id="stickerTitle"></h2><button type="button" data-close></button></div><div class="in">
+  <p class="cap">색상</p><div id="sHues" class="hues"></div><div id="sList"></div></div></div></dialog>
+<dialog id="colorDlg" class="pop" aria-labelledby="colorTitle"><div><div class="top"><h2 id="colorTitle">배경 색상</h2><button type="button" data-close>완료</button></div><div class="in"><div id="fColors" class="hues"></div></div></div></dialog>
+<dialog id="fontDlg" class="pop" aria-labelledby="fontTitle"><div><div class="top"><h2 id="fontTitle">글꼴</h2><button type="button" data-close>완료</button></div><div class="in" id="fType"></div></div></dialog>
+<input id="fOne" type="file" accept="image/*,video/*" hidden><input id="fMany" type="file" accept="image/*,video/*" multiple hidden>
 <input id="one" type="file" accept="image/*,video/*" hidden><input id="many" type="file" accept="image/*,video/*" multiple hidden>
 <div id="toast" role="alert" hidden></div>
 <script src="../js/core.js"></script>
@@ -62,4 +103,4 @@
 <script src="../js/trail.js"></script>
 <script src="../js/tabs.js"></script>
 <script src="../js/type.js"></script>
-<script src="board.js"></script><script src="app.js"></script></body></html>
+<script src="board.js"></script><script src="stickers.js"></script><script src="free.js"></script><script src="app.js"></script><script src="editor.js"></script></body></html>

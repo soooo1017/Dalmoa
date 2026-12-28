@@ -5,7 +5,8 @@ const Board = (() => {
   const FONT = { scrap: 'pen', sheet: 'pretendard', photo: 'pretendard' }; // 고르기 전의 글꼴
   const HAND = { hand: true }, LIGHT = { heavy: false };
   const COLORS = { 크랜베리: '#8e0a1e', 초록: '#2e6f40', 하늘: '#add8e6', 크림: '#f3ead7', 먹색: '#1d1a1b' };
-  const inkOn = (c) => (c === '#add8e6' || c === '#f3ead7' ? '#24171a' : '#ffffff');
+  // 바탕이 밝으면 어두운 글자, 어두우면 흰 글자
+  const inkOn = (c) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#24171a' : '#ffffff'; };
   // [윗줄 칸 수, 아랫줄 칸 수들]
   const ROWS = { 3: [1, [2]], 4: [2, [2]], 5: [2, [1, 2]], 6: [2, [2, 2]], 7: [2, [2, 3]], 8: [2, [2, 2, 2]], 9: [2, [2, 2, 3]], 10: [2, [2, 3, 3]] };
   const rng = (seed) => { let s = seed * 9301 + 49297; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; };
@@ -76,9 +77,10 @@ const Board = (() => {
     const dt = t ? more(t.size, 142) * 0.6 : 0, ds = s ? more(s.size, base) * 0.8 : 0, grow = (dt + ds) / 2;
     const cells = grid(b.items.length, 700 - grow, 900 + grow);
     const tilt = [-1.6, 1.4, 1.2, -1.3, 1.6, -1.1, 1.3, -1.2, 1.1, -1.4];
+    cells.band = grow;
     cells.forEach((c, i) => {
-      const r = rng(i + 3), e = 16;
-      ctx.save(); ctx.translate(c.x + c.w / 2, c.y + c.h / 2); ctx.rotate(tilt[i] * Math.PI / 180);
+      const r = rng(i + 3), e = 16; c.tilt = tilt[i] * Math.PI / 180;
+      ctx.save(); ctx.translate(c.x + c.w / 2, c.y + c.h / 2); ctx.rotate(c.tilt);
       shadow(ctx, 22, 0.35); ctx.fillStyle = '#fffdf8'; torn(ctx, -c.w / 2 - e, -c.h / 2 - e, c.w + e * 2, c.h + e * 2, r, 16); ctx.fill(); flat(ctx);
       torn(ctx, -c.w / 2 + 2, -c.h / 2 + 2, c.w - 4, c.h - 4, r, 8); ctx.clip();
       fill(ctx, b.items[i], i, -c.w / 2, -c.h / 2, c.w, c.h, guide);
@@ -185,7 +187,9 @@ const Board = (() => {
   const render = (canvas, b, { scale = 1, guide = false, part = { x: 0, y: 0, w: W, h: H } } = {}) => {
     canvas.width = Math.round(part.w * scale); canvas.height = Math.round(part.h * scale); const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale); ctx.translate(-part.x, -part.y); ctx.imageSmoothingQuality = 'high'; ctx.textBaseline = 'alphabetic';
-    return STYLES[b.style][1](Type.pen(ctx, b.type, FONT[b.style]), b, guide);
+    const p = Type.pen(ctx, b.type, FONT[b.style]);
+    if (b.free) { Free.paint(p, b, guide); return []; } // 자유 배치
+    return STYLES[b.style][1](p, b, guide);
   };
-  return { W, H, COLORS, FONT, STYLES, render };
+  return { W, H, COLORS, FONT, STYLES, TINT, render, torn, rng, flat, cover, inkOn };
 })();
