@@ -42,7 +42,7 @@ test('어떤 바탕색이든 글자가 읽힌다', () => {
 test('불러온 사진에서 그 달 것만 찍은 순서로 고른다', () => {
   const p = (id, t) => ({ id, date: t ? C.parseExifDate(t) : null });
   const pool = [p(1, '2026:03:20 10:00:00'), p(2, '2026:03:02 10:00:00'), p(3, null), p(4, '2025:03:01 10:00:00'), p(5, '2026:04:01 00:00:00'), p(6, '2026:03:02 09:00:00')];
-  assert.deepEqual(C.takenIn(pool, 2026, 2).map((x) => x.id), [6, 2, 1]);
+  assert.deepEqual(C.takenIn(pool, 2026, 2).map((x) => x.id), [1, 2, 6]);
   assert.deepEqual(C.takenIn(pool, 2025, 2).map((x) => x.id), [4]);
 });
 test('모든 배치는 장수에 맞고, 칸 크기가 같고, 자리를 벗어나거나 겹치지 않는다', () => {

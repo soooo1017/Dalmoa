@@ -78,7 +78,7 @@
 
   <section id="gallery" class="narrow" hidden>
     <h1>갤러리</h1>
-    <p class="fine">사진과 영상을 한 번에 가져오면 찍은 달별로 모아 드려요. 달마다 한 장씩 골라 주세요.</p>
+    <p class="fine">한 번에 가져오면 비어 있는 달에 그 달의 가장 최근 사진을 넣어 드려요. 다른 사진을 누르면 바뀌고, 영상은 직접 골라 주세요.</p>
     <button id="galleryLoad" type="button"></button>
     <p id="galleryNote" role="status"></p>
     <div id="galleryList"></div>
@@ -89,6 +89,9 @@
     <div class="preview"><canvas id="canvas" class="sheet" role="img"></canvas></div>
     <div class="controls">
       <h1 class="sr">프레임 고르기</h1>
+      <div id="tabs" class="tabs" role="tablist" aria-label="꾸미기 설정"></div>
+      <div id="side">
+      <div data-tab="프레임">
       <fieldset><legend>프레임</legend><div class="seg">
         <label><input type="radio" name="style" value="full" checked><span>꽉 찬 사진</span></label>
         <label><input type="radio" name="style" value="frame"><span>여백 액자</span></label>
@@ -98,17 +101,19 @@
         <label><input type="radio" name="ratio" value="4:5"><span>4:5 피드</span></label>
       </div></fieldset>
       <fieldset id="planBox"><legend>배치</legend><div id="plans"></div></fieldset>
-      <fieldset><legend>색상 <span id="colorName"></span></legend><div id="colors">
+      <p id="clipHint" class="fine" hidden>영상은 완성 화면에서 움직여요.</p>
+      </div>
+      <fieldset data-tab="색상"><legend>색상 <span id="colorName"></span></legend><div id="colors">
         <label id="customColor"><input id="color" type="color" aria-label="색상 직접 고르기"><span>직접</span></label>
       </div></fieldset>
-      <fieldset><legend>넣을 문구</legend>
+      <fieldset data-tab="문구"><legend>넣을 문구</legend>
         <div class="switch"><label for="keywordOn"><b>한 해 키워드</b><small id="keywordVal"></small></label><button id="keywordEdit" type="button" class="link" aria-label="한 해 키워드 고치기">고치기</button><input id="keywordOn" type="checkbox" role="switch" checked></div>
         <div class="switch"><label for="phraseOn"><b>한 해 문구</b><small id="phraseVal"></small></label><button id="phraseEdit" type="button" class="link" aria-label="한 해 문구 고치기">고치기</button><input id="phraseOn" type="checkbox" role="switch" checked></div>
         <div class="switch"><label for="monthsOn"><b>월별 키워드</b><small id="monthsVal"></small></label><button id="monthsEdit" type="button" class="link" aria-label="월별 키워드 고치기">고치기</button><input id="monthsOn" type="checkbox" role="switch" checked></div>
       </fieldset>
-      <div id="type"></div>
-      <p id="clipHint" class="fine" hidden>영상은 완성 화면에서 움직여요.</p>
-      <div><h2>사진 위치</h2><p class="fine">사진을 누르면 위치와 크기를 맞출 수 있어요.</p><div id="thumbs"></div></div>
+      <div data-tab="글꼴" id="type"></div>
+      <div data-tab="사진 위치"><p class="fine">사진을 누르면 위치와 크기를 맞출 수 있어요.</p><div id="thumbs"></div></div>
+      </div>
     </div>
     <nav class="bar"><button id="designBack" type="button">이전으로</button><button id="toDone" type="button" class="main">완성하기</button></nav>
   </section>
@@ -172,6 +177,7 @@
 <script src="js/core.js"></script>
 <script src="vendor/mp4-muxer.js"></script>
 <script src="js/trail.js"></script>
+<script src="js/tabs.js"></script>
 <script src="js/type.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/clip.js"></script>

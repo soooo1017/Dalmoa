@@ -106,7 +106,7 @@ main{max-width:1112px;margin:auto;padding:24px 16px 120px}
 
 #design{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:28px 56px;align-items:start}
 .preview{position:sticky;top:16px}#canvas{max-height:calc(100dvh - 190px);cursor:pointer}
-.controls,#type{position:relative;display:grid;gap:22px}fieldset{border:0;margin:0;padding:0}
+.controls,#type{position:relative}#side{padding:20px 0 4px}#type:not([hidden]),[data-tab="프레임"]:not([hidden]){display:grid;gap:22px}fieldset{border:0;margin:0;padding:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg label{position:relative;cursor:pointer;margin:0}
 .seg input{position:absolute;opacity:0;inset:0;margin:0}
 .seg span{display:grid;place-items:center;min-height:46px;border:2px solid var(--line);border-radius:8px;font-weight:800}
@@ -147,5 +147,13 @@ dialog>*+*{margin-top:14px}
 #zoom{display:block;width:100%;height:44px;margin-top:0;accent-color:var(--btn)}
 
 @media(max-width:820px){
-  #design{grid-template-columns:minmax(0,1fr);gap:20px}.preview{top:0;z-index:2;margin:-24px -16px 0;padding:14px 16px;background:var(--paper);border-bottom:1px solid var(--line)}#canvas{max-height:40dvh}
+  #design{grid-template-columns:minmax(0,1fr);gap:0}.preview{top:0;z-index:2;margin:-24px -16px 0;padding:14px 16px;background:var(--paper);border-bottom:1px solid var(--line)}#canvas{max-height:36dvh}
 }
+/* 예산 보드처럼 미리보기와 탭은 그대로 두고 설정만 스크롤한다 */
+@media(max-width:820px) and (min-height:521px){
+  [data-view=design]{height:100dvh;display:flex;flex-direction:column;overflow:hidden}[data-view=design] .top{flex:none}
+  [data-view=design] main{flex:1;min-height:0;width:100%;padding:0 16px calc(77px + env(safe-area-inset-bottom,0px))}
+  #design:not([hidden]){height:100%;display:flex;flex-direction:column;align-items:stretch}.preview{position:static;flex:none;margin-top:0}
+  .controls{flex:1;min-height:0;display:flex;flex-direction:column}.tabs{flex:none}#side{flex:1;min-height:0;overflow:auto;margin:0 -16px;padding:16px 16px 20px}
+}
+@media(max-width:820px) and (max-height:520px){.preview{position:static}}

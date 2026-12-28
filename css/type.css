@@ -25,3 +25,6 @@
 .tSize{display:flex;align-items:center;gap:10px;margin-top:8px}.tSize input{flex:1;min-width:0;height:44px;margin:0;accent-color:#2e6f40}.tSize b{width:46px;text-align:right;font-weight:800}
 button.tReset{border:0;background:none;padding:0 2px;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px}
 button.tReset:disabled{opacity:.35}
+/* 설정 탭. 정산과 예산이 같이 쓴다 */
+.tabs{display:flex;border-bottom:1px solid #d5dfe3}.tabs button{flex:1 1 auto;min-height:48px;padding:0;border:0;border-bottom:4px solid transparent;border-radius:0;background:none;font-size:16px;font-weight:500;white-space:nowrap}
+.tabs [aria-selected=true]{border-color:#2e6f40;font-weight:800}

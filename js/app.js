@@ -78,7 +78,7 @@
     const n = filled().length;
     $('yearState').textContent = state.keyword.trim() || state.phrase.trim() || '키워드와 문구';
     $('yearLabel').textContent = `${state.year}년`;
-    $('galleryState').textContent = state.pool.length ? `${state.pool.length}장 가져옴` : '모아서 고르기';
+    $('galleryState').textContent = state.pool.length ? `${state.pool.length}장 가져옴` : '한 번에 넣기';
     $('toDesign').disabled = !n;
     $('count').textContent = n ? `${n}개월을 골랐어요. 달을 누르면 고칠 수 있어요.` : '달을 눌러 사진을 넣어주세요. 한 장만 있어도 돼요.';
     $('grid').replaceChildren(...state.months.map((m, i) => {
@@ -317,16 +317,17 @@
   const setBusy = (on) => { busy = on; document.body.classList.toggle('busy', on); };
   const placedIn = (entry) => state.months.findIndex((m) => m.photo && m.photo.poolId === entry.id);
 
+  // 직접 뺀 달은 비워 두려는 뜻이므로, 자동으로 다시 채우지 않는다
+  const exclude = (i) => { drop(i); state.months[i].cleared = true; };
+
   // 가져온 사진을 그 달의 대표로 넣는다. 열 수 없으면 false
-  const place = async (i, entry) => {
-    if (busy) return false;
+  const insert = async (i, entry) => {
     const owner = state;
-    setBusy(true);
     try {
       const p = await readPhoto(entry);
       if (owner !== state) { release(p); return false; }
       drop(i);
-      Object.assign(state.months[i], { photo: { ...p, poolId: entry.id } });
+      Object.assign(state.months[i], { photo: { ...p, poolId: entry.id }, cleared: false });
       if (p.clip) {
         p.clip.turn = {};
         if (isLong(p.clip)) loadFilm(p.clip);
@@ -337,7 +338,33 @@
     } catch (e) {
       entry.broken = true;
       return false;
+    }
+  };
+  const place = async (i, entry) => {
+    if (busy) return false;
+    setBusy(true);
+    try { return await insert(i, entry); } finally { setBusy(false); }
+  };
+  // 비어 있는 달마다 그 달에 찍은 가장 최근 사진을 넣고, 넣은 달 수를 돌려준다. 영상은 3초를 골라야 하므로 넣지 않는다
+  const autofill = async () => {
+    const owner = state;
+    const jobs = state.months.flatMap((m, i) => {
+      const list = m.photo || m.cleared ? [] : Core.takenIn(state.pool, state.year, i).filter((p) => !Clip.isVideo(p.file) && !p.broken && placedIn(p) < 0);
+      return list.length ? [[i, list]] : [];
+    });
+    let done = 0;
+    setBusy(true);
+    try {
+      for (const [n, [i, list]] of jobs.entries()) {
+        if (view.name === 'gallery') note(`달마다 사진을 넣고 있어요. ${n + 1} / ${jobs.length}`);
+        for (const entry of list) {
+          const ok = await insert(i, entry);
+          if (owner !== state) return 0;
+          if (ok) { done++; break; }
+        }
+      }
     } finally { setBusy(false); }
+    return done;
   };
   const CANNOT_OPEN = '이 브라우저에서 열 수 없는 파일이에요. 사진은 JPG, 영상은 MP4로 바꾸거나 다른 것을 골라 주세요.';
 
@@ -361,6 +388,8 @@
     setBusy(false);
     if (owner !== state) return;
     state.pool.push(...added);
+    const auto = at.name === 'gallery' ? await autofill() : 0;
+    if (owner !== state) return;
     if (view !== at) { show(view); return; }
     // 월별에서 딱 한 장을 골랐으면 그 달에 넣으려는 뜻이다
     if (view.name === 'month' && files.length === 1) {
@@ -380,13 +409,14 @@
     note([
       added.length ? (added.some((p) => Clip.isVideo(p.file)) ? `사진과 영상 ${added.length}개를 가져왔어요.` : `사진 ${added.length}장을 가져왔어요.`) : '이미 가져온 사진이에요.',
       elsewhere ? '다른 달 사진은 그 달에서 볼 수 있어요.' : '',
+      auto ? `${auto}개월에 가장 최근 사진을 넣었어요. 다른 사진을 누르면 바뀌어요.` : '',
       other ? `${state.year}년에 찍지 않은 ${other}장은 보이지 않아요.` : '',
     ].filter(Boolean).join(' '));
   };
   const pick = () => { $('files').value = ''; $('files').click(); };
   for (const id of ['pick', 'loadMore', 'galleryLoad']) $(id).onclick = pick;
   $('files').onchange = (e) => load(e.target.files);
-  $('removePhoto').onclick = () => { drop(view.month); renderMonth(); };
+  $('removePhoto').onclick = () => { exclude(view.month); renderMonth(); };
   addEventListener('dragover', (e) => e.preventDefault());
   addEventListener('drop', (e) => { e.preventDefault(); if (['month', 'gallery'].includes(view.name)) load(e.dataTransfer.files); });
 
@@ -459,7 +489,7 @@
     const mine = Core.takenIn(state.pool, state.year, i);
     const undated = undatedOnes();
     const choose = async (entry) => {
-      if (placedIn(entry) === i) { drop(i); renderMonth(); return; }
+      if (placedIn(entry) === i) { exclude(i); renderMonth(); return; }
       const ok = await place(i, entry);
       if (view.name !== 'month' || view.month !== i) return;
       renderMonth();
@@ -492,14 +522,14 @@
       const at = placedIn(entry);
       const range = () => { const p = state.months[i].photo; return p && p.clip && isLong(p.clip); };
       if (at === i && range()) { openTrim(i); return; }
-      if (at === i) { drop(i); note(''); refresh(); return; }
+      if (at === i) { exclude(i); note(''); refresh(); return; }
       const ok = await place(i, entry);
       if (view.name !== 'gallery') return;
       note(ok ? '' : CANNOT_OPEN);
       refresh();
       if (ok && range()) openTrim(i);
     };
-    $('trimRemove').onclick = () => { $('trimDlg').close(); drop(trimMonth); refresh(); };
+    $('trimRemove').onclick = () => { $('trimDlg').close(); exclude(trimMonth); refresh(); };
     const askMonth = (entry) => {
       const at = placedIn(entry);
       if (at >= 0) { choose(entry, at); return; }
@@ -537,6 +567,7 @@
     cells = paint($('canvas'), filled(), state.show);
     $('canvas').setAttribute('aria-label', `${state.year}년 콜라주 미리보기, 사진 ${filled().length}장`);
   };
+  const openTab = Tabs($('tabs'), document.querySelectorAll('#design [data-tab]'), () => { $('side').scrollTop = 0; });
   const colorNow = () => state.color || Draw.DEFAULT[state.style];
   const markColor = () => {
     const known = Draw.COLORS.find(([, hex]) => hex === colorNow());
@@ -824,6 +855,7 @@
   document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
   $('reset').onclick = () => trail.open($('resetDlg'));
   $('resetYes').onclick = () => {
+    openTab('프레임');
     state.months.forEach((_, i) => drop(i));
     state.pool.forEach((p) => p.thumb && URL.revokeObjectURL(p.thumb));
     state = newState(); saved = false; cells = [];

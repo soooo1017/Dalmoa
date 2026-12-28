@@ -14,7 +14,7 @@
 </main>
 <main id="board" class="screen" hidden>
   <div class="body two"><div id="view"><canvas id="canvas" role="img" aria-label="보드 미리보기. 칸을 누르면 채울 수 있어요"></canvas></div>
-  <div id="edit"><div id="tabs" role="tablist" aria-label="보드 설정"></div><div id="side">
+  <div id="edit"><div id="tabs" class="tabs" role="tablist" aria-label="보드 설정"></div><div id="side">
     <div data-tab="채우기"><h1 id="ask"></h1><p id="left"></p><div id="slots"></div>
     <button id="bulk" type="button">사진 가져오기</button><button id="skip" type="button">완성하기</button>
     <p class="fine">사진은 이 기기 밖으로 나가지 않아요.</p></div>
@@ -57,5 +57,6 @@
 <div id="toast" role="alert" hidden></div>
 <script src="../js/core.js"></script>
 <script src="../js/trail.js"></script>
+<script src="../js/tabs.js"></script>
 <script src="../js/type.js"></script>
 <script src="board.js"></script><script src="app.js"></script></body></html>

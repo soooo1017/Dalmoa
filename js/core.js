@@ -54,10 +54,10 @@
   };
   const inkOn = (bg, dark) => (contrast(bg, '#ffffff') >= contrast(bg, dark) ? '#ffffff' : dark);
 
-  // 불러온 사진 중 그 달에 찍은 것만, 찍은 순서대로
+  // 불러온 사진 중 그 달에 찍은 것만, 최근에 찍은 것부터
   const takenIn = (pool, year, month) => pool
     .filter((p) => p.date && p.date.year === year && p.date.month === month)
-    .sort((a, b) => a.date.order - b.date.order);
+    .sort((a, b) => b.date.order - a.date.order);
 
   // 사진 장수마다 고를 수 있는 배치. 첫 번째가 기본이고, 한 배치 안의 칸은 크기가 모두 같다
   // rows: 줄마다 칸 수. year: 첫 칸에 연도를 넣는다. shape: 사진의 가로/세로(없으면 자리를 꽉 채운다)

@@ -67,20 +67,7 @@ $('own').onsubmit = (e) => {
 let cells = [], frame = 0;
 const paint = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { cells = Board.render($('canvas'), board(), { scale: 0.7, guide: true }); }); };
 // 설정은 탭으로 나눠 하나씩 보여준다
-const TABS = [...document.querySelectorAll('[data-tab]')];
-const openTab = (name) => {
-  TABS.forEach((t) => { t.hidden = t.dataset.tab !== name; });
-  [...$('tabs').children].forEach((b) => { const on = b.textContent === name; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
-  $('side').scrollTop = 0;
-};
-$('tabs').append(...TABS.map((t, i) => {
-  const b = el('button', { type: 'button', textContent: t.dataset.tab, id: `tab${i}` });
-  b.setAttribute('role', 'tab'); t.setAttribute('role', 'tabpanel'); t.setAttribute('aria-labelledby', b.id);
-  b.onclick = () => openTab(t.dataset.tab);
-  b.onkeydown = (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; const n = $('tabs').children[(i + d + TABS.length) % TABS.length]; n.click(); n.focus(); };
-  return b;
-}));
-openTab('채우기');
+Tabs($('tabs'), document.querySelectorAll('[data-tab]'), () => { $('side').scrollTop = 0; });
 const drawBoard = () => {
   const list = items(), empty = list.find(todo), n = list.filter((s) => !todo(s)).length;
   $('ask').textContent = empty ? (empty.img ? `${empty.name} 목표를 적어주세요` : `${empty.name} 칸을 채워주세요`) : '모든 칸을 채웠어요';
