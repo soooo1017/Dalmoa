@@ -78,7 +78,7 @@
     const n = filled().length;
     $('yearState').textContent = state.keyword.trim() || state.phrase.trim() || '키워드와 문구';
     $('yearLabel').textContent = `${state.year}년`;
-    $('galleryState').textContent = state.pool.length ? `${state.pool.length}장 가져옴` : '한 번에 넣기';
+    $('galleryState').textContent = state.pool.length ? `${state.pool.length}장 가져옴` : '모아서 고르기';
     $('toDesign').disabled = !n;
     $('count').textContent = n ? `${n}개월을 골랐어요. 달을 누르면 고칠 수 있어요.` : '달을 눌러 사진을 넣어주세요. 한 장만 있어도 돼요.';
     $('grid').replaceChildren(...state.months.map((m, i) => {
