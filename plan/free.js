@@ -87,7 +87,7 @@ const Free = (() => {
 
   let uid = 1;
   const make = (t, o) => ({ id: uid++, t, x: W / 2, y: H / 2, k: 1, r: 0, ...o });
-  // 처음 놓이는 것. 다른 모양에서 채운 것(cells: Board가 그린 칸)이 있으면 스크랩북 자리 그대로 가져온다
+  // 다른 모양에서 채운 것(cells: Board가 그린 칸)을 스크랩북 자리 그대로 가져온다
   const seed = (b, cells, isFull) => {
     const p = Type.pen(document.createElement('canvas').getContext('2d'), b.type, 'pen'), photos = [], notes = [];
     cells.forEach((c, i) => {

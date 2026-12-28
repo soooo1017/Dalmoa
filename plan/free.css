@@ -4,7 +4,7 @@
 #fHead{flex:none;display:flex;align-items:center;gap:4px;min-height:58px;padding:0 max(14px,calc(50vw - 540px));background:var(--red);color:#fff}#fHead h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#fHead i{flex:1}
 #fHead button{min-width:46px;padding:0 9px;border:0;background:none;color:inherit}#fHead [data-to]{text-decoration:underline;text-underline-offset:4px;font-weight:500}#fDone{min-height:44px!important;margin-left:6px;padding:0 16px!important;background:var(--blue)!important;color:var(--ink)!important}#fHead button:disabled{opacity:.35;cursor:default}#fHead button:focus-visible{outline-color:#fff}
 #fHead svg,.tools svg{display:block;width:25px;height:25px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-#stage{flex:1;min-height:0;display:grid;place-items:center;padding:10px;background:#e6f3f8;touch-action:none}
+#stage{flex:1;min-height:0;display:grid;place-items:center;position:relative;padding:10px;background:#e6f3f8;touch-action:none}
 #desk{display:block;border-radius:8px;box-shadow:0 8px 28px #24171a40;touch-action:none;cursor:default;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tools{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:4px max(4px,calc(50vw - 300px)) calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#itemTools{background:#fdf3f4}
 .tools button{display:grid;align-content:center;gap:3px;min-height:60px;padding:0;border:0;background:none;font-size:14px;white-space:nowrap}.tools svg{color:var(--green)}#itemTools svg{color:var(--red)}#itemTools .more{border-right:1px solid var(--line);border-radius:0}#itemTools .more svg{color:var(--green)}
@@ -22,3 +22,4 @@ textarea{display:block;width:100%;min-height:76px;padding:10px 13px;border:2px s
 #sHues,#sHues .dots{flex-wrap:nowrap}#sHues{overflow-x:auto;padding:0 2px 4px}#sHues>*,#sHues .dots button{flex:none}
 @media(min-width:761px){#shape .body{max-width:980px;padding-top:36px}#shapes{grid-template-columns:repeat(4,1fr)}#shapes img{height:min(46dvh,400px)}}
 @media(max-width:350px){#shapes button{font-size:13px}}
+#empty{position:absolute;padding:14px 22px;border-radius:8px;background:#24171ad9;color:#fff;font-size:17px;line-height:1.5;text-align:center;pointer-events:none}.tools button:disabled{opacity:.35;cursor:default}

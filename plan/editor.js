@@ -56,7 +56,7 @@
   const copyMedia = (s) => ({ ...s, crop: { ...s.crop } });
   const snap = () => ({ color: state.color, type: JSON.parse(JSON.stringify(state.type)), items: list().map((i) => ({ i: { ...i }, s: i.s && copyMedia(i.s) })) });
   const sign = (q) => JSON.stringify([q.color, q.type, q.items.map(({ i: { s: _, ...own }, s }) => [own, s && [s.name, s.goal, idOf(s.img), s.crop]])]);
-  const sync = () => { const it = by(sel), on = Boolean(it); if (on) $('editName').textContent = it.t === 'sticker' ? '바꾸기' : '고치기'; $('undo').disabled = !past.length; $('redo').disabled = !next.length; $('itemTools').hidden = !on; $('addTools').hidden = on; draw(); };
+  const sync = () => { const it = by(sel), on = Boolean(it); if (on) $('editName').textContent = it.t === 'sticker' ? '바꾸기' : '고치기'; const none = !list().length; $('empty').hidden = !none; $('fDone').disabled = none; document.querySelector('[data-do=tidy]').disabled = none; $('undo').disabled = !past.length; $('redo').disabled = !next.length; $('itemTools').hidden = !on; $('addTools').hidden = on; draw(); };
   const commit = () => { const q = snap(); if (sign(q) !== sign(base)) { past.push(base); if (past.length > 100) past.shift(); next = []; base = q; } sync(); };
   const travel = (from, to) => {
     if (!from.length) return; hideToast(); to.push(base); base = from.pop();
@@ -264,12 +264,10 @@
   document.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => act[b.dataset.do](); });
 
   // ---------- 들어오고 나가기 ----------
-  let met = false;
   $('fDone').onclick = () => go('finish');
   hooks.enter = () => {
     select(null); const q = snap(); if (!base || sign(q) !== sign(base)) base = q; // 되돌리기는 나갔다 와도 이어진다
     fit(); sync(); fonts.then(() => { clear(); draw(); });
-    if (!met) { met = true; toast('아래에서 주제나 사진을 눌러 보드를 채워 보세요.'); }
   };
   hooks.leave = () => { fingers.clear(); g = null; busy = false; clear(); drawColors(); drawType(); };
   hooks.trimmed = (s) => { // 되돌려도 고른 3초와 시작 장면이 어긋나지 않게 한다

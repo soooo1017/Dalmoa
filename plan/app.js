@@ -28,7 +28,7 @@ const toast = (t, undo) => {
 // ---------- 화면 이동 ----------
 const show = (name) => {
   if (name === 'free') state.freeOn = true; else if (name === 'areas' || name === 'board') state.freeOn = false;
-  if (['board', 'finish', 'saved'].includes(name) && !(state.freeOn ? state.free : state.chosen.length >= MIN)) name = 'shape';
+  if (['board', 'finish', 'saved'].includes(name) && !(state.freeOn ? state.free && state.free.items.length : state.chosen.length >= MIN)) name = 'shape';
   hideToast();
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== name; });
   document.querySelector('.brand').hidden = name === 'free';
@@ -52,10 +52,12 @@ document.addEventListener('pointerdown', (e) => { const a = document.activeEleme
 // 자유 배치는 영역을 고르지 않고 빈 보드에서 시작한다. 나머지 모양은 만들면서 바꿀 수 있다
 document.querySelectorAll('[data-shape]').forEach((b) => { b.onclick = () => { if (b.dataset.shape === 'free') { go('free'); return; } setStyle(b.dataset.shape); go('areas'); }; });
 const startFree = () => {
-  if (state.free) return;
-  // 다른 모양에서 채운 것이 있으면 가져와서 시작한다
-  const b = { ...DEFAULTS('scrap'), ...state.words, type: state.type, style: 'scrap', color: state.color, items: state.chosen.length < MIN ? [] : items() };
-  state.free = { items: Free.seed(b, b.items.some(isFull) ? Board.render(el('canvas'), b, { scale: 0.05 }) : [], isFull) };
+  // 빈 보드에서 시작한다. 다른 모양에서 채운 것이 있을 때만 제목과 함께 가져온다
+  const filled = state.chosen.length >= MIN && items().some(isFull);
+  if (state.free && (state.free.items.length || !filled)) return;
+  if (!filled) { state.free = { items: [] }; return; }
+  const b = { ...DEFAULTS('scrap'), ...state.words, type: state.type, style: 'scrap', color: state.color, items: items() };
+  state.free = { items: Free.seed(b, Board.render(el('canvas'), b, { scale: 0.05 }), isFull) };
 };
 
 // ---------- 영역 고르기 ----------
@@ -286,7 +288,7 @@ $('reset').onclick = () => trail.open($('resetDlg'));
 $('resetNo').onclick = () => $('resetDlg').close();
 $('resetYes').onclick = () => { state.slots = {}; state.chosen = []; state.free = null; location.href = '../index.html'; };
 // 아무것도 보관하지 않으므로, 저장 전에 닫으려 하면 한 번 묻는다
-addEventListener('beforeunload', (e) => { if (!saved && (Object.values(state.slots).some(isFull) || (state.free && state.free.items.some((i) => i.t === 'sticker' || (i.s && isFull(i.s)))))) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', (e) => { if (!saved && (Object.values(state.slots).some(isFull) || (state.free && state.free.items.length))) { e.preventDefault(); e.returnValue = ''; } });
 
 const fonts = Promise.all(['pretendard', 'pen'].map(Type.load)).catch(() => {});
 fonts.then(() => { if (!$('board').hidden) paint(); });
