@@ -7,10 +7,18 @@
 <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/type.css"><link rel="stylesheet" href="../css/trim.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="free.css"></head><body>
 <header class="brand"><strong>내년예산</strong><button id="reset" type="button">처음부터 다시</button></header>
-<main id="areas" class="screen">
+<main id="shape" class="screen">
+  <div class="body"><h1>어떤 모양으로 만들까요?</h1><p>자유 배치 외의 모양은 만들면서 바꿀 수 있어요.</p><div id="shapes">
+    <button type="button" data-shape="scrap"><img src="../img/shape-scrap.webp" width="360" height="640" alt=""><span><b>스크랩북</b>찢어 붙인 사진과 쪽지</span></button>
+    <button type="button" data-shape="sheet"><img src="../img/shape-sheet.webp" width="360" height="640" alt=""><span><b>예산서</b>영수증처럼 한 줄씩</span></button>
+    <button type="button" data-shape="photo"><img src="../img/shape-photo.webp" width="360" height="640" alt=""><span><b>꽉 찬 사진</b>사진을 빈틈없이 크게</span></button>
+    <button type="button" data-shape="free"><img src="../img/shape-free.webp" width="360" height="640" alt=""><span><b>자유 배치</b>빈 보드에 마음대로</span></button></div></div>
+  <div class="foot"><button type="button" id="home">이전으로</button></div>
+</main>
+<main id="areas" class="screen" hidden>
   <div class="body"><h1>내년엔 어디에<br>마음을 쓸까요?</h1><p>3개에서 10개까지 골라주세요.</p><div id="chips"></div>
   <form id="own"><label for="ownName">직접 추가</label><div><input id="ownName" maxlength="8" placeholder="예: 반려견" autocomplete="off" enterkeyhint="done"><button type="submit">추가</button></div></form></div>
-  <div class="foot"><button type="button" id="home">이전으로</button><button class="main" id="toBoard" type="button"></button></div>
+  <div class="foot"><button type="button" data-to="shape">이전으로</button><button class="main" id="toBoard" type="button"></button></div>
 </main>
 <main id="board" class="screen" hidden>
   <div class="body two"><div id="view"><canvas id="canvas" role="img" aria-label="보드 미리보기. 칸을 누르면 채울 수 있어요"></canvas></div>
@@ -18,9 +26,7 @@
     <div data-tab="채우기"><h1 id="ask"></h1><p id="left"></p><div id="slots"></div>
     <button id="bulk" type="button">사진 가져오기</button><button id="skip" type="button">완성하기</button>
     <p class="fine">사진과 영상은 이 기기 밖으로 나가지 않아요.</p></div>
-    <div data-tab="모양"><div id="styles"></div>
-      <div id="layout"><p class="cap">배치</p><div id="layouts" class="seg"><button type="button" value="fixed">정해진 배치</button><button type="button" value="free">자유 배치</button></div>
-      <button id="toFree" type="button" hidden>배치 고치기</button><p class="fine">자유 배치에서는 사진, 글, 스티커를 원하는 만큼 넣고 마음대로 옮길 수 있어요.</p></div></div>
+    <div data-tab="모양"><div id="styles"></div></div>
     <div data-tab="색상"><div id="colors" class="hues"></div></div>
     <div data-tab="문구" id="words"><p class="fine">지우면 보드에서도 빠져요.</p>
       <label for="title">제목</label><input id="title" maxlength="18" autocomplete="off" enterkeyhint="done">
@@ -32,10 +38,10 @@
   <div class="foot"><button type="button" data-to="areas">이전으로</button><button class="main" id="next" type="button"></button></div>
 </main>
 <main id="free" class="screen" hidden>
-  <div id="fHead"><h1>자유 배치</h1>
+  <div id="fHead"><h1>자유 배치</h1><button type="button" data-to="shape">이전으로</button><i></i>
     <button id="undo" type="button" aria-label="되돌리기"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 010 12h-3"/></svg></button>
     <button id="redo" type="button" aria-label="다시 하기"><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a6 6 0 000 12h3"/></svg></button>
-    <button type="button" data-to="board">완료</button></div>
+    <button type="button" id="fDone">완성하기</button></div>
   <div id="stage"><canvas id="desk" tabindex="0" role="application" aria-label="자유 배치 보드. 눌러서 고르고, 화살표 키로 옮기고, 대괄호 키로 돌리고, 더하기와 빼기 키로 크기를 바꿔요"></canvas></div>
   <nav class="tools" id="addTools" aria-label="더하기">
     <button type="button" data-do="topic"><svg viewBox="0 0 24 24"><path d="M4 4h16v10H4zM7 18h10M9 21h6"/></svg>주제</button>
@@ -46,12 +52,13 @@
     <button type="button" data-do="font"><svg viewBox="0 0 24 24"><path d="M3 19L9 5l6 14M5 15h8M17 12h4M19 12v7"/></svg>글꼴</button>
     <button type="button" data-do="tidy"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>정돈</button></nav>
   <nav class="tools" id="itemTools" aria-label="고른 것" hidden>
-    <button type="button" data-do="edit"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>고치기</button>
+    <button type="button" class="more" data-do="sticker"><svg viewBox="0 0 24 24"><path d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2h7zM13 20v-5a2 2 0 012-2h5M9 9h.01M14 9h.01"/></svg>스티커</button>
+    <button type="button" data-do="edit"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg><span id="editName">고치기</span></button>
     <button type="button" data-do="copy"><svg viewBox="0 0 24 24"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg>복사</button>
     <button type="button" data-do="front"><svg viewBox="0 0 24 24"><path d="M5 4h14M12 20V9M7 13l5-5 5 5"/></svg>맨 앞</button>
     <button type="button" data-do="behind"><svg viewBox="0 0 24 24"><path d="M5 20h14M12 4v11M7 11l5 5 5-5"/></svg>맨 뒤</button>
     <button type="button" data-do="remove"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>제외</button>
-    <button type="button" data-do="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>완료</button></nav>
+    <button type="button" data-do="close"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>닫기</button></nav>
 </main>
 <main id="finish" class="screen" hidden>
   <div class="body center"><h1 id="doneTitle"></h1><img id="result" alt="완성한 내년예산 보드"><video id="resultVid" aria-label="완성한 움직이는 내년예산 보드" autoplay loop muted playsinline hidden></video><p id="note" role="status"></p><button id="stillSave" type="button" hidden>이미지 저장</button></div>

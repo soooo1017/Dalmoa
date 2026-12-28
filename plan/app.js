@@ -3,43 +3,43 @@ const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement
 const AREAS = ['일', '건강', '운동', '여행', '돈', '사랑', '가족', '친구', '배움', '취미', '쉼', '집'];
 const MAX = 10, MIN = 3;
 const YEAR = Core.defaultYear(new Date()) + 1; // 정산하는 해의 다음 해
-const state = { words: {}, type: Type.blank(), style: 'scrap', color: Board.COLORS.크랜베리, chosen: [], own: [], slots: {}, free: null, freeOn: false };
+const state = { words: {}, type: Type.blank(), style: 'scrap', color: Board.COLORS.크랜베리, chosen: [], own: [], slots: {}, free: null, freeOn: false }; // freeOn: 자유 배치로 만드는 중
 // 자유 배치 화면(editor.js)이 끼워 넣는 일
 const hooks = { enter() {}, leave() {}, trimmed() {} };
 const blank = () => ({ goal: '', img: null, thumb: null, url: null, clip: null, crop: { x: 0.5, y: 0.5, zoom: 1 }, label: { x: null, y: null, size: 1 } });
 const slot = (name) => (state.slots[name] ||= { name, ...blank() });
-// 자유 배치에서 더한 주제도 자리가 있으면 다른 모양에 함께 나온다
-const extras = () => (state.free ? state.free.items.filter((i) => i.t === 'note' && i.s.extra).map((i) => i.s) : []);
-const items = () => [...state.chosen.map(slot), ...extras()].slice(0, MAX);
-const isFree = () => state.style === 'scrap' && state.freeOn;
+const items = () => state.chosen.map(slot);
+const isFree = () => state.freeOn;
 const isFull = (s) => Boolean(s.img || s.goal);
 const todo = (s) => !s.goal; // 목표가 아직 없는 칸
 // 기본 문구. 고친 것만 state.words에 담는다
 const DEFAULTS = (style) => ({ title: style === 'sheet' ? `${YEAR} 내년 예산서` : `${YEAR} 내년 예산`, line: '마음을 쓸 곳', total: '내 마음 전부', stamp: '승인' });
 const words = () => ({ ...DEFAULTS(state.style), ...state.words });
-const board = (fixed) => ({ ...words(), type: state.type, style: state.style, color: state.color, items: items(), free: isFree() && !fixed ? state.free.items : null });
+const board = () => (isFree() ? { type: state.type, style: 'scrap', color: state.color, items: [], free: state.free.items } : { ...words(), type: state.type, style: state.style, color: state.color, items: items() });
 let toastTimer;
 const hideToast = () => { $('toast').hidden = true; };
 // undo를 주면 '되돌리기'를 함께 보여준다. 창이 열려 있으면 창 위에 띄운다
 const toast = (t, undo) => {
   $('toast').replaceChildren(t); $('toast').hidden = false; ($('fill').open ? $('fill') : document.body).append($('toast'));
   if (undo) { const b = el('button', { type: 'button', textContent: '되돌리기' }); b.onclick = () => { hideToast(); undo(); }; $('toast').append(b); }
-  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, undo ? 7000 : 3500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, undo ? 7000 : 4000);
 };
 
 // ---------- 화면 이동 ----------
 const show = (name) => {
-  if (state.chosen.length < MIN) name = 'areas';
+  if (name === 'free') state.freeOn = true; else if (name === 'areas' || name === 'board') state.freeOn = false;
+  if (['board', 'finish', 'saved'].includes(name) && !(state.freeOn ? state.free : state.chosen.length >= MIN)) name = 'shape';
   hideToast();
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== name; });
   document.querySelector('.brand').hidden = name === 'free';
-  if (name === 'free') hooks.enter(); else hooks.leave();
+  if (name === 'free') { startFree(); saved = false; hooks.enter(); } else hooks.leave();
+  $('finish').querySelector('[data-to]').dataset.to = state.freeOn ? 'free' : 'board';
   if (name === 'areas') drawChips();
   if (name === 'board') { saved = false; drawBoard(); }
   if (name === 'finish') finish(); else if (name !== 'saved') making = null;
   if (name !== 'finish') $('resultVid').pause();
 };
-const trail = Trail({ name: 'areas' }, (s) => { if ($('fill').open) $('fill').close(); show(s.name); });
+const trail = Trail({ name: 'shape' }, (s) => { if ($('fill').open) $('fill').close(); show(s.name); });
 const go = (name) => trail.go({ name });
 document.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => trail.back({ name: b.dataset.to }); });
 // 다른 화면에서 들어온 것이면 그 화면으로 돌아간다. 정산을 끝내고 온 경우 완성한 콜라주가 그대로 남아 있을 수 있다
@@ -47,6 +47,16 @@ $('home').onclick = () => { if (document.referrer && history.length > trail.dept
 $('toBoard').onclick = () => go('board');
 // 빈 곳을 누르면 키패드를 내린다
 document.addEventListener('pointerdown', (e) => { const a = document.activeElement; if (a && a.matches('input,textarea') && !e.target.closest('button,input,textarea,label,a')) a.blur(); });
+
+// ---------- 모양 고르기 ----------
+// 자유 배치는 영역을 고르지 않고 빈 보드에서 시작한다. 나머지 모양은 만들면서 바꿀 수 있다
+document.querySelectorAll('[data-shape]').forEach((b) => { b.onclick = () => { if (b.dataset.shape === 'free') { go('free'); return; } setStyle(b.dataset.shape); go('areas'); }; });
+const startFree = () => {
+  if (state.free) return;
+  // 다른 모양에서 채운 것이 있으면 가져와서 시작한다
+  const b = { ...DEFAULTS('scrap'), ...state.words, type: state.type, style: 'scrap', color: state.color, items: state.chosen.length < MIN ? [] : items() };
+  state.free = { items: Free.seed(b, b.items.some(isFull) ? Board.render(el('canvas'), b, { scale: 0.05 }) : [], isFull) };
+};
 
 // ---------- 영역 고르기 ----------
 const drawChips = () => {
@@ -73,7 +83,7 @@ $('own').onsubmit = (e) => {
 
 // ---------- 보드 ----------
 let cells = [], frame = 0;
-const paint = () => { if (isFree()) syncFree(); cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { cells = Board.render($('canvas'), board(), { scale: 0.7, guide: true }); }); };
+const paint = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { cells = Board.render($('canvas'), board(), { scale: 0.7, guide: true }); }); };
 // 설정은 탭으로 나눠 하나씩 보여준다
 Tabs($('tabs'), document.querySelectorAll('[data-tab]'), () => { $('side').scrollTop = 0; });
 const drawBoard = () => {
@@ -91,23 +101,9 @@ const drawBoard = () => {
   $('bulk').textContent = list.some((s) => s.img) ? '사진 추가하기' : '사진 가져오기';
   paint();
 };
-// 고른 영역과 자유 배치를 맞춘다. 새로 고른 영역은 더하고, 고르지 않은 영역은 뺀다
-const seedCells = () => Board.render(el('canvas'), board(true), { scale: 0.05 });
-const syncFree = () => {
-  if (!state.free) { state.free = { hidden: [], items: [] }; state.free.items = Free.seed(board(true), seedCells()); return; }
-  const { free } = state, list = state.chosen.map(slot);
-  free.items = free.items.filter((i) => !i.s || i.s.extra || !i.s.name || list.includes(i.s));
-  free.hidden = free.hidden.filter((n) => state.chosen.includes(n));
-  list.filter((s) => !free.hidden.includes(s.name) && !free.items.some((i) => i.s === s)).forEach((s, n) => addTopic(s, n));
-};
-const addTopic = (s, n = 0) => {
-  const at = () => 0.32 + Math.random() * 0.36;
-  const ph = Free.make('photo', { s, ratio: s.img && s.img.width > s.img.height ? 4 / 3 : 3 / 4, x: Board.W * at(), y: Board.H * at() + n * 40, k: 0.95, r: (Math.random() - 0.5) * 0.14 });
-  const note = Free.make('note', { s, of: ph.id, x: ph.x - 40, y: ph.y + 150, k: 0.9, r: -0.02 });
-  state.free.items.push(ph, note); return ph;
-};
 const pressed = (box, on) => [...box.children].forEach((b) => b.setAttribute('aria-pressed', b.value === on));
-$('styles').append(...Object.entries(Board.STYLES).map(([id, [name]]) => { const b = el('button', { type: 'button', value: id, textContent: name }); b.onclick = () => { state.style = id; pressed($('styles'), id); drawLayout(); drawWords(); drawType(); paint(); }; return b; }));
+$('styles').append(...Object.entries(Board.STYLES).map(([id, [name]]) => { const b = el('button', { type: 'button', value: id, textContent: name }); b.onclick = () => { setStyle(id); paint(); }; return b; }));
+const setStyle = (id) => { state.style = id; pressed($('styles'), id); drawWords(); drawType(); };
 // 색 고르기. 정해 둔 색 옆에서 원하는 색을 직접 고를 수도 있다. 돌려주는 함수는 고른 색을 다시 표시한다
 const swatches = (box, colors, get, set) => {
   const own = el('input', { type: 'color' }), custom = el('label', { className: 'custom' }, own, '직접 선택');
@@ -118,11 +114,6 @@ const swatches = (box, colors, get, set) => {
 };
 const drawColors = swatches($('colors'), Board.COLORS, () => state.color, (c) => { state.color = c; paint(); });
 pressed($('styles'), state.style);
-// 스크랩북은 정해진 배치와 자유 배치 중에 고른다. 자유 배치에서 바꾼 것은 정해진 배치로 돌아가도 남아 있다
-const drawLayout = () => { $('layout').hidden = state.style !== 'scrap'; pressed($('layouts'), state.freeOn ? 'free' : 'fixed'); $('toFree').hidden = !state.freeOn; $('canvas').setAttribute('aria-label', isFree() ? '보드 미리보기. 누르면 배치를 고칠 수 있어요' : '보드 미리보기. 칸을 누르면 채울 수 있어요'); };
-$('layouts').children[0].onclick = () => { state.freeOn = false; drawLayout(); drawType(); paint(); };
-$('layouts').children[1].onclick = () => { if (state.freeOn) return; state.freeOn = true; drawLayout(); drawType(); go('free'); };
-$('toFree').onclick = () => go('free');
 const WORDS = ['title', 'line', 'total', 'stamp'];
 const drawWords = () => {
   const w = words(); WORDS.forEach((k) => { $(k).value = w[k]; });
@@ -137,12 +128,10 @@ $('wordsReset').onclick = () => { state.words = {}; drawWords(); drawType(); pai
 // 보드에 나오는 글자만 고를 수 있게 한다. 합계 글자는 늘 나온다
 const drawType = Type.panel($('type'), () => {
   const w = words(), sheet = state.style === 'sheet';
-  return { type: state.type, fallback: Board.FONT[state.style], parts: [['title', '제목', true, w.title], ['line', '한마디', state.style === 'scrap', w.line], ['name', '영역 이름', true, 1], ['goal', '목표', true, 1], ['text', '넣은 글', true, isFree() && state.free && state.free.items.some((i) => i.t === 'text' && !i.key)], ['total', '합계', true, sheet], ['stamp', '도장', true, sheet && w.stamp]].filter((p) => p[3]).map((p) => p.slice(0, 3)) };
+  return { type: state.type, fallback: Board.FONT[state.style], parts: [['title', '제목', true, w.title], ['line', '한마디', state.style === 'scrap', w.line], ['name', '영역 이름', true, 1], ['goal', '목표', true, 1], ['total', '합계', true, sheet], ['stamp', '도장', true, sheet && w.stamp]].filter((p) => p[3]).map((p) => p.slice(0, 3)) };
 }, () => paint());
 drawWords();
-drawLayout();
 $('canvas').onclick = (e) => {
-  if (isFree()) return go('free');
   const r = $('canvas').getBoundingClientRect(), x = (e.clientX - r.left) * Board.W / r.width, y = (e.clientY - r.top) * Board.H / r.height;
   const i = cells.findIndex((c) => { const h = c.hit || c; return x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h; });
   if (i >= 0) openFill(items()[i]);
@@ -164,7 +153,7 @@ const put = async (s, file) => {
     const next = await load(file), { clip, url } = s;
     Object.assign(s, next, { crop: blank().crop });
     if (now === s) showTrim();
-    if (clip) { Trim.release(clip); URL.revokeObjectURL(url); }
+    if (clip && !(state.free && state.free.items.some((i) => i.s && i.s.clip && i.s.clip.url === clip.url))) { Trim.release(clip); URL.revokeObjectURL(url); }
     if (s.clip) Trim.start(s.clip);
     return true;
   } catch { return false; }
@@ -186,23 +175,23 @@ $('trimHost').append(trimmer.box);
 const showTrim = () => trimmer.mount(now, (box) => $('trimHost').append(box));
 // 보드에서 이 칸만 잘라 그대로 보여준다. 보드와 언제나 똑같이 보인다
 const cellNow = () => cells[items().indexOf(now)];
-const movable = () => state.style !== 'sheet' && !isFree() && isFull(now);
+const movable = () => state.style !== 'sheet' && isFull(now);
 let cropFrame = 0;
 const drawCropSoon = () => { cancelAnimationFrame(cropFrame); cropFrame = requestAnimationFrame(() => { if (now) drawCrop(); }); };
 const drawCrop = () => {
   const c = $('crop'), old = cellNow(); if (!old) return;
   const k = 800 / Math.max(old.w, old.h);
-  cells = Board.render(c, board(true), { scale: k, guide: true, part: old });
+  cells = Board.render(c, board(), { scale: k, guide: true, part: old });
   const cell = cellNow(), l = cell.label;
   if (movable() && l) { const ctx = c.getContext('2d'); ctx.setLineDash([10, 8]); ctx.lineWidth = 3 / k * 1.2; ctx.strokeStyle = '#fff'; ctx.strokeRect(l.x - 6, l.y - 6, l.w + 12, l.h + 12); ctx.lineDashOffset = 9; ctx.strokeStyle = '#8e0a1e'; ctx.strokeRect(l.x - 6, l.y - 6, l.w + 12, l.h + 12); }
   $('pick').textContent = now.clip ? '영상 바꾸기' : now.img ? '사진 바꾸기' : '사진·영상 고르기'; $('zoomRow').hidden = !now.img; $('sizeRow').hidden = !movable();
   $('clear').textContent = now.clip ? '영상 제외' : '사진 제외'; $('clear').hidden = !now.img; $('labelReset').hidden = !movable() || (now.label.x == null && now.label.y == null && now.label.size === 1);
   $('zoomName').textContent = now.clip ? '영상 크기' : '사진 크기';
-  $('tip').textContent = isFree() && isFull(now) ? "자리와 크기는 '모양' 탭의 '배치 고치기'에서 바꿀 수 있어요." : state.style === 'sheet' ? (now.img ? `${now.clip ? '영상' : '사진'}을 끌어 옮길 수 있어요. 글자 자리는 스크랩북과 꽉 찬 사진에서 바꿀 수 있어요.` : '사진과 목표를 넣어주세요.') : movable() ? `점선 안의 글자를 끌면 글자가${now.clip ? ', 영상을 끌면 영상이' : now.img ? ', 사진을 끌면 사진이' : ''} 움직여요.` : '사진과 목표를 넣어주세요.';
+  $('tip').textContent = state.style === 'sheet' ? (now.img ? `${now.clip ? '영상' : '사진'}을 끌어 옮길 수 있어요. 글자 자리는 스크랩북과 꽉 찬 사진에서 바꿀 수 있어요.` : '사진과 목표를 넣어주세요.') : movable() ? `점선 안의 글자를 끌면 글자가${now.clip ? ', 영상을 끌면 영상이' : now.img ? ', 사진을 끌면 사진이' : ''} 움직여요.` : '사진과 목표를 넣어주세요.';
 };
 const following = () => { const list = items(), i = list.indexOf(now); return [...list.slice(i + 1), ...list.slice(0, i)].find(todo); };
 const openFill = (s) => {
-  cancelAnimationFrame(frame); cells = Board.render(el('canvas'), board(true), { scale: 0.05, guide: true });
+  cancelAnimationFrame(frame); cells = Board.render(el('canvas'), board(), { scale: 0.05, guide: true });
   now = s; $('fName').textContent = s.name; $('goal').value = s.goal; $('zoom').value = s.crop.zoom; $('size').value = s.label.size;
   drawCrop(); label(); if (!$('fill').open) trail.open($('fill')); showTrim(); document.querySelector('.scroll').scrollTop = 0;
 };
@@ -301,4 +290,4 @@ addEventListener('beforeunload', (e) => { if (!saved && (Object.values(state.slo
 
 const fonts = Promise.all(['pretendard', 'pen'].map(Type.load)).catch(() => {});
 fonts.then(() => { if (!$('board').hidden) paint(); });
-show('areas');
+show('shape');

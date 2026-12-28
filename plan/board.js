@@ -188,7 +188,7 @@ const Board = (() => {
     canvas.width = Math.round(part.w * scale); canvas.height = Math.round(part.h * scale); const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale); ctx.translate(-part.x, -part.y); ctx.imageSmoothingQuality = 'high'; ctx.textBaseline = 'alphabetic';
     const p = Type.pen(ctx, b.type, FONT[b.style]);
-    if (b.free) { Free.paint(p, b, guide); return []; } // 자유 배치
+    if (b.free) { Free.paint(p, b); return []; } // 자유 배치
     return STYLES[b.style][1](p, b, guide);
   };
   return { W, H, COLORS, FONT, STYLES, TINT, render, torn, rng, flat, cover, inkOn };
