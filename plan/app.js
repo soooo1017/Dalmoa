@@ -140,14 +140,14 @@ $('canvas').onclick = (e) => {
 };
 
 // ---------- 사진과 영상: 기기 안에서만 읽는다 ----------
-const shrink = (img, max) => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = el('canvas', { width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k)) }); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; };
+const shrink = (img, max) => { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, max / Math.max(w, h)), c = el('canvas', { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) }); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; };
 const thumbOf = (img) => shrink(img, 160).toDataURL('image/jpeg', 0.8);
 const load = async (file, max = 1800) => {
   if (Clip.isVideo(file)) { const v = await Trim.read(file); return { ...v, thumb: thumbOf(v.img) }; }
   const url = URL.createObjectURL(file);
   try {
-    const img = new Image(); img.src = url; await img.decode();
-    return { img: shrink(img, max), thumb: thumbOf(img), url: null, clip: null };
+    const raw = new Image(); await new Promise((ok, no) => { raw.onload = ok; raw.onerror = no; raw.src = url; });
+    const img = shrink(raw, max); return { img, thumb: thumbOf(img), url: null, clip: null }; // 작은 그림은 줄인 것으로 만든다. 원본은 한 번만 연다
   } finally { URL.revokeObjectURL(url); }
 };
 const put = async (s, file) => {
@@ -164,8 +164,15 @@ $('skip').onclick = () => go('finish');
 $('bulk').onclick = () => $('many').click();
 $('many').onchange = async () => {
   const files = [...$('many').files]; $('many').value = ''; const free = items().filter((s) => !s.img); let bad = 0, i = 0;
-  for (const f of files) { if (i >= free.length) break; if (await put(free[i], f)) i++; else bad++; }
-  drawBoard();
+  // 넣는 대로 보드에 바로 보여준다
+  for (const f of files) {
+    while (i < free.length && free[i].img) i++; // 그사이 직접 채운 칸은 건너뛴다
+    if (i >= free.length) break;
+    if (files.length > 3) toast(`사진을 넣고 있어요. ${i + 1} / ${Math.min(files.length, free.length)}`);
+    if (await put(free[i], f)) { i++; if (!$('board').hidden) drawBoard(); await new Promise((ok) => setTimeout(ok)); } else bad++;
+  }
+  hideToast();
+  if (!$('board').hidden) drawBoard();
   if (bad) toast(`열 수 없는 파일 ${bad}개는 뺐어요.`); else if (files.length > free.length) toast(`빈칸 ${free.length}개만큼만 넣었어요.`);
 };
 

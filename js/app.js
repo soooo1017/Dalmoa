@@ -174,6 +174,23 @@
     } catch (e) { /* 촬영 정보가 없는 파일 */ }
     return Core.parseNameDate(file.name);
   };
+  // 원본을 한 번 열었을 때 작은 그림까지 만들어 두어, 같은 사진을 다시 열지 않는다
+  const shrinkTo = (source, w, h, k) => {
+    const c = make('canvas', { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) });
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(source, 0, 0, c.width, c.height);
+    return c;
+  };
+  const toUrl = async (c, quality) => {
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', quality));
+    if (!blob) throw new Error('blob');
+    return URL.createObjectURL(blob);
+  };
+  const thumbFrom = async (source, w, h) => {
+    const c = shrinkTo(source, w, h, Math.min(1, 260 / Math.min(w, h)));
+    try { return await toUrl(c, 0.8); } finally { c.width = c.height = 0; }
+  };
   const FULL = () => ({ x: 0.5, y: 0.5, zoom: 1 });
   // 영상은 시작 장면을 사진처럼 쓰고, 움직이는 3초는 clip에 따로 둔다
   const readVideo = async ({ file, date }) => {
@@ -192,13 +209,9 @@
     try {
       const raw = await loadImage(src);
       const k = Math.min(1, MAX_SIDE / Math.max(raw.naturalWidth, raw.naturalHeight));
-      const c = make('canvas', { width: Math.max(1, Math.round(raw.naturalWidth * k)), height: Math.max(1, Math.round(raw.naturalHeight * k)) });
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(raw, 0, 0, c.width, c.height);
-      const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92));
-      if (!blob) throw new Error('blob');
-      const url = URL.createObjectURL(blob);
+      const c = shrinkTo(raw, raw.naturalWidth, raw.naturalHeight, k);
+      const [url, thumb] = await Promise.all([toUrl(c, 0.92), entry.thumb || thumbFrom(c, c.width, c.height)]);
+      entry.thumb = thumb;
       const p = { url, img: await loadImage(url), w: c.width, h: c.height, date, crop: FULL() };
       c.width = c.height = 0;
       return p;
@@ -210,7 +223,7 @@
     m.photo = null;
   };
   const note = (text) => { $(view.name === 'gallery' ? 'galleryNote' : 'monthNote').textContent = text; };
-  const setBusy = (on) => { busy = on; document.body.classList.toggle('busy', on); };
+  const setBusy = (on) => { busy = on; document.body.classList.toggle('busy', on); if (!on) work(); };
   const placedIn = (entry) => state.months.findIndex((m) => m.photo && m.photo.poolId === entry.id);
 
   // 직접 뺀 달은 비워 두려는 뜻이므로, 자동으로 다시 채우지 않는다
@@ -252,7 +265,7 @@
         for (const entry of list) {
           const ok = await insert(i, entry);
           if (owner !== state) return 0;
-          if (ok) { done++; break; }
+          if (ok) { done++; if (view.name === 'gallery') refreshGallery(); break; }
         }
       }
     } finally { setBusy(false); }
@@ -270,16 +283,27 @@
     const keyOf = (f) => `${f.name}|${f.size}|${f.lastModified}`;
     const keys = new Set(state.pool.map((p) => p.key));
     const added = [];
-    for (let n = 0; n < files.length; n++) {
-      if (n % 5 === 0) note(`사진을 읽고 있어요. ${n + 1} / ${files.length}`);
-      const key = keyOf(files[n]);
+    for (const file of files) {
+      const key = keyOf(file);
       if (keys.has(key)) continue;
       keys.add(key);
-      added.push({ id: key, key, file: files[n], date: await readDate(files[n]), thumb: null });
+      added.push({ id: key, key, file, date: null, thumb: null });
     }
+    // 찍은 날짜는 파일 앞부분만 읽으면 되므로 여러 장을 함께 읽는다
+    let next = 0;
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (next < added.length) {
+        if (next % 5 === 0) note(`사진을 읽고 있어요. ${next + 1} / ${added.length}`);
+        const entry = added[next++];
+        entry.date = await readDate(entry.file);
+      }
+    }));
     setBusy(false);
     if (owner !== state) return;
     state.pool.push(...added);
+    // 갤러리에서는 사진을 먼저 늘어놓고, 달마다 넣는 대로 바로 보여준다
+    const inGallery = at.name === 'gallery' && view === at;
+    if (inGallery) show(view);
     const auto = at.name === 'gallery' ? await autofill() : 0;
     if (owner !== state) return;
     if (view !== at) { show(view); return; }
@@ -295,7 +319,7 @@
       if (!ok) note(CANNOT_OPEN);
       return;
     }
-    show(view);
+    if (inGallery) refreshGallery(); else show(view);
     const other = added.filter((p) => p.date && p.date.year !== state.year).length;
     const elsewhere = view.name === 'month' && added.some((p) => p.date && p.date.year === state.year && p.date.month !== view.month);
     note([
@@ -321,12 +345,7 @@
     const src = URL.createObjectURL(entry.file);
     try {
       const raw = await loadImage(src);
-      const k = Math.min(1, 260 / Math.min(raw.naturalWidth, raw.naturalHeight));
-      const c = make('canvas', { width: Math.max(1, Math.round(raw.naturalWidth * k)), height: Math.max(1, Math.round(raw.naturalHeight * k)) });
-      c.getContext('2d').drawImage(raw, 0, 0, c.width, c.height);
-      const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
-      c.width = c.height = 0;
-      entry.thumb = URL.createObjectURL(blob);
+      entry.thumb = await thumbFrom(raw, raw.naturalWidth, raw.naturalHeight);
     } catch (e) { entry.broken = true; } finally { URL.revokeObjectURL(src); }
   };
   let tiles = [];
@@ -334,9 +353,9 @@
   let working = false;
   // 큰 사진을 한꺼번에 펼치지 않도록, 화면에 보이는 것부터 한 장씩 만든다
   const work = async () => {
-    if (working) return;
+    if (working || busy) return; // 달을 채우는 동안에는 기다린다. 그때 만든 작은 그림을 같이 쓴다
     working = true;
-    while (queue.length) {
+    while (queue.length && !busy) {
       const t = queue.shift();
       if (!t.entry.thumb && !t.entry.broken) await makeThumb(t.entry);
       t.update();
@@ -404,9 +423,10 @@
   };
 
   // ---------- 갤러리: 가져온 사진을 달별로 모아 보고 고르기 ----------
+  let refreshGallery = () => {};
   const renderGallery = () => {
     clearTiles();
-    const refresh = () => {
+    const refresh = refreshGallery = () => {
       tiles.forEach((t) => t.update());
       state.months.forEach((m, i) => { const el = $(`pickedIn${i}`); if (el) el.textContent = !m.photo ? '한 장을 골라 주세요' : m.photo.clip && Trim.isLong(m.photo.clip) ? '누르면 구간을 바꿀 수 있어요' : '골랐어요'; });
     };

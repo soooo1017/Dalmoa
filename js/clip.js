@@ -89,12 +89,11 @@
       onFrame(await grab(v, canvas, 120, 0.7), n);
     }
   });
-  // 한 번 재생하면서 지나가는 장면을 받아 적는다. 장면을 하나씩 찾아가는 것보다 빠르다
-  // 재생이 막히거나 빠진 장면이 많으면 null
-  const record = async (v, start, own, alive) => {
-    if (!v.requestVideoFrameCallback) return null;
+  // 한 번 재생하면서 지나가는 장면을 jobs에 받아 적는다. 장면을 하나씩 찾아가는 것보다 빠르다
+  const record = async (v, start, own, alive, jobs, rate) => {
+    if (!v.requestVideoFrameCallback) return;
     await seek(v, start);
-    const jobs = [];
+    v.playbackRate = rate;
     const spare = [];
     let last = performance.now();
     let open = true;
@@ -110,30 +109,38 @@
       if (n >= own - 1) open = false; else v.requestVideoFrameCallback(catchFrame);
     };
     v.requestVideoFrameCallback(catchFrame);
-    try { await v.play(); } catch (e) { return null; }
+    try { await v.play(); } catch (e) { return; }
     while (open && alive() && !v.ended && performance.now() - last < 1000) await new Promise((ok) => setTimeout(ok, 30));
     open = false;
     v.pause();
-    const list = await Promise.all(Array.from({ length: own }, (_, n) => jobs[n]));
+    await Promise.all(jobs);
     spare.forEach((c) => { c.width = c.height = 0; });
-    if (list.filter(Boolean).length < own * 0.8) return null;
-    let before = list.find(Boolean);
-    return list.map((blob) => { before = blob || before; return before; });
   };
+  let quick = true; // 두 배로 재생해도 장면을 받아 적을 수 있는 기기인지
   // start초부터 3초를 낱장으로 푼다. 3초보다 짧으면 처음으로 돌아가 채운다. alive가 거짓이면 그만둔다
   const frames = (file, start, alive) => using(file, async (v, duration) => {
     const length = Math.min(SECONDS, duration - start);
-    const canvas = document.createElement('canvas');
     const own = Math.max(1, Math.min(COUNT, Math.floor(length * FPS)));
-    const fast = await record(v, start, own, alive);
-    if (fast) return Array.from({ length: COUNT }, (_, n) => fast[n % own]);
-    const list = [];
-    for (let n = 0; n < own; n++) {
-      if (!alive()) return null;
-      await seek(v, Math.min(start + n / FPS, Math.max(0, duration - 0.05)));
-      list.push(await grab(v, canvas, SHORT_SIDE, 0.85));
+    const jobs = Array(own).fill(null);
+    const got = () => jobs.filter(Boolean).length / own;
+    if (quick) { await record(v, start, own, alive, jobs, 2); quick = got() >= 0.5; }
+    if (!quick && alive()) await record(v, start, own, alive, jobs, 1);
+    v.playbackRate = 1;
+    const list = await Promise.all(jobs);
+    // 한두 장면만 빠졌으면 앞 장면으로 잇고, 더 많으면 빠진 장면만 찾아가서 받는다
+    if (list.filter(Boolean).length < own * 0.95) {
+      const canvas = document.createElement('canvas');
+      for (let n = 0; n < own; n++) {
+        if (!alive()) return null;
+        if (list[n]) continue;
+        await seek(v, Math.min(start + n / FPS, Math.max(0, duration - 0.05)));
+        list[n] = await grab(v, canvas, SHORT_SIDE, 0.85);
+      }
+      canvas.width = canvas.height = 0;
     }
-    canvas.width = canvas.height = 0;
+    if (!alive()) return null;
+    let before = list.find(Boolean);
+    list.forEach((blob, n) => { before = list[n] = blob || before; });
     return Array.from({ length: COUNT }, (_, n) => list[n % own]);
   });
 

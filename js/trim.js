@@ -15,29 +15,44 @@
     return { url, img: await loadImage(url), clip: { file, url: URL.createObjectURL(file), start: 0, duration, frames: null, film: [] } };
   };
   // 영상은 하나씩 차례로 푼다. 그동안 다른 칸을 계속 고를 수 있다
-  let line = Promise.resolve();
+  // 구간 고르는 띠(films)는 보고 있는 영상만 만들고, 3초를 푸는 일(cuts)보다 먼저 한다
+  const films = [], cuts = [];
+  let running = false;
+  const run = async () => {
+    if (running) return;
+    running = true;
+    await new Promise((ok) => setTimeout(ok, 30)); // 구간 고르기가 열리면 띠를 먼저 만들 수 있게 잠깐 기다린다
+    while (films.length || cuts.length) await (films.shift() || cuts.shift())();
+    running = false;
+  };
   const unpack = (clip) => {
     const turn = {};
     clip.turn = turn;
     clip.frames = null;
-    clip.ready = line.then(async () => {
-      const alive = () => clip.turn === turn;
-      const list = alive() ? await Clip.frames(clip.file, clip.start, alive) : null;
-      if (list && alive()) clip.frames = list;
+    clip.ready = new Promise((ok, no) => {
+      cuts.push(async () => {
+        const alive = () => clip.turn === turn;
+        try {
+          const list = alive() ? await Clip.frames(clip.file, clip.start, alive) : null;
+          if (list && alive()) clip.frames = list;
+          ok();
+        } catch (e) { no(e); }
+      });
     });
-    line = clip.ready.catch(() => {});
+    clip.ready.catch(() => {});
+    run();
   };
   let onFilm = () => {};
-  const start = (clip) => {
-    clip.turn = {};
-    if (isLong(clip)) {
-      line = line.then(() => Clip.film(clip.file, FILM, (blob, n) => {
-        clip.film[n] = URL.createObjectURL(blob);
-        onFilm(clip);
-      }, () => clip.turn)).catch(() => {});
-    }
-    unpack(clip);
+  const needFilm = (clip) => {
+    if (clip.filming || !isLong(clip)) return;
+    clip.filming = true;
+    films.push(() => Clip.film(clip.file, FILM, (blob, n) => {
+      clip.film[n] = URL.createObjectURL(blob);
+      onFilm(clip);
+    }, () => clip.turn).catch(() => {}));
+    run();
   };
+  const start = unpack;
   const release = (clip) => { clip.turn = null; [clip.url, ...clip.film].forEach((u) => URL.revokeObjectURL(u)); };
 
   // 풀어 둔 3초를 한 장면씩 그려 영상으로 묶는다. clips: [[열쇠, clip]]. paint(canvas, { 열쇠: 그림 })
@@ -126,6 +141,7 @@
       at.value = startAt;
       vid.poster = owner.url;
       if (vid.src !== clip.url) vid.src = clip.url;
+      needFilm(clip);
       drawFilm();
       drawRange();
       sizeGrip();
