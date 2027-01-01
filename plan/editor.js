@@ -160,9 +160,9 @@
   $('tName').oninput = () => { const v = $('tName').value.trim(); if (!form.editing || v) form.s.name = v; [...$('tNames').children].forEach((b) => b.setAttribute('aria-pressed', b.textContent === v)); draw(); };
   $('tGoal').oninput = () => { form.s.goal = $('tGoal').value.trim(); draw(); };
   $('tZoom').oninput = () => { form.s.crop.zoom = Number($('tZoom').value); drawShot(); };
-  $('tPick').onclick = () => $('fOne').click();
+  $('tPick').onclick = () => Wait.pick($('fOne'));
   const take = async (s, file) => { const media = await load(file, 1200); Object.assign(s, media, { crop: blank().crop }); if (s.clip) Trim.start(s.clip); };
-  $('fOne').onchange = async () => {
+  $('fOne').onchange = () => Wait.run(async () => {
     const file = $('fOne').files[0], f = form; $('fOne').value = ''; if (!file || !f) return;
     try { await take(f.s, file); } catch { if (form === f) $('tPick').textContent = '열 수 없는 파일이에요. 다시 골라주세요'; return; }
     // 사진이 없던 주제에 사진을 넣으면 쪽지 아래에 놓는다
@@ -170,7 +170,7 @@
     if (form !== f) { if (f.editing) commit(); return; }
     if (!f.editing) f.ratio = shapeOf(f.s.img);
     $('tZoom').value = 1; drawRatios(); drawShot(); trimmer.mount(f.s, (box) => $('tTrim').append(box));
-  };
+  });
   $('tClear').onclick = () => { const { img, thumb, url, clip, crop } = blank(); Object.assign(form.s, { img, thumb, url, clip, crop }); if (form.editing) { state.free.items = list().filter((i) => i !== form.p); form.p = null; } trimmer.mount(null); drawShot(); };
   const spot = () => ({ x: W * (0.3 + Math.random() * 0.4), y: H * (0.28 + Math.random() * 0.44) });
   const photoFor = (s, ratio) => Free.make('photo', { s, ratio, ...spot(), k: 0.95, r: (Math.random() - 0.5) * 0.14 });
@@ -187,15 +187,15 @@
     add(Free.make('note', { s, ...at, k: 1, r: -0.02 })); told();
   };
   $('topicDlg').onclose = () => { form = null; trimmer.mount(null); commit(); };
-  $('fMany').onchange = async () => {
+  $('fMany').onchange = () => Wait.run(async () => {
     const files = [...$('fMany').files]; $('fMany').value = ''; let bad = 0; if (!files.length) return;
-    if (files.length > 3) toast('사진을 불러오고 있어요.');
-    for (const file of files) {
+    for (const [n, file] of files.entries()) {
+      Wait.say(n, files.length);
       const s = { name: '', ...blank() }; try { await take(s, file); } catch { bad++; continue; }
-      add(photoFor(s, shapeOf(s.img))); draw();
+      add(photoFor(s, shapeOf(s.img))); draw(); await new Promise((ok) => setTimeout(ok));
     }
     if ($('free').hidden) return; commit(); if (bad) toast(`열 수 없는 파일 ${bad}개는 뺐어요.`); else told();
-  };
+  });
 
   // 글. 디자인마다 지금 쓴 글로 미리 보여준다
   let note = null, writing = false;
@@ -242,7 +242,7 @@
 
   // ---------- 아래 단추 ----------
   const act = {
-    topic() { openTopic(); }, photo() { $('fMany').click(); }, text() { openText(); }, sticker() { openSticker(); },
+    topic() { openTopic(); }, photo() { Wait.pick($('fMany')); }, text() { openText(); }, sticker() { openSticker(); },
     color() { drawBack(); open($('colorDlg'), '배경 색상', true); }, font() { drawFont(); open($('fontDlg'), '글꼴', true); },
     tidy() { Free.tidy(list(), state); commit(); toast('사진을 가지런히 맞췄어요.', () => travel(past, next)); },
     close() { select(null); },

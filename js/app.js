@@ -248,7 +248,7 @@
   const place = async (i, entry) => {
     if (busy) return false;
     setBusy(true);
-    try { return await insert(i, entry); } finally { setBusy(false); }
+    try { return await Wait.run(() => insert(i, entry)); } finally { setBusy(false); }
   };
   // 비어 있는 달마다 그 달에 찍은 가장 최근 사진을 넣고, 넣은 달 수를 돌려준다. 영상은 3초를 골라야 하므로 넣지 않는다
   const autofill = async () => {
@@ -261,7 +261,7 @@
     setBusy(true);
     try {
       for (const [n, [i, list]] of jobs.entries()) {
-        if (view.name === 'gallery') note(`달마다 사진을 넣고 있어요. ${n + 1} / ${jobs.length}`);
+        Wait.say(n, jobs.length, '개월');
         for (const entry of list) {
           const ok = await insert(i, entry);
           if (owner !== state) return 0;
@@ -274,8 +274,8 @@
   const CANNOT_OPEN = '이 브라우저에서 열 수 없는 파일이에요. 사진은 JPG, 영상은 MP4로 바꾸거나 다른 것을 골라 주세요.';
 
   // ---------- 사진 가져오기: 월별과 갤러리가 같은 방식으로 모은다 ----------
-  const load = async (files) => {
-    files = [...files];
+  const load = (files) => Wait.run(() => take([...files]));
+  const take = async (files) => {
     if (!files.length || busy) return;
     const owner = state;
     const at = view;
@@ -293,7 +293,7 @@
     let next = 0;
     await Promise.all(Array.from({ length: 6 }, async () => {
       while (next < added.length) {
-        if (next % 5 === 0) note(`사진을 읽고 있어요. ${next + 1} / ${added.length}`);
+        Wait.say(next, added.length);
         const entry = added[next++];
         entry.date = await readDate(entry.file);
       }
@@ -329,7 +329,7 @@
       other ? `${state.year}년에 찍지 않은 ${other}장은 보이지 않아요.` : '',
     ].filter(Boolean).join(' '));
   };
-  const pick = () => { $('files').value = ''; $('files').click(); };
+  const pick = () => { $('files').value = ''; Wait.pick($('files')); };
   for (const id of ['pick', 'loadMore', 'galleryLoad']) $(id).onclick = pick;
   $('files').onchange = (e) => load(e.target.files);
   $('removePhoto').onclick = () => { exclude(view.month); renderMonth(); };

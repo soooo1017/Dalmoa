@@ -161,20 +161,19 @@ const put = async (s, file) => {
   } catch { return false; }
 };
 $('skip').onclick = () => go('finish');
-$('bulk').onclick = () => $('many').click();
-$('many').onchange = async () => {
+$('bulk').onclick = () => Wait.pick($('many'));
+$('many').onchange = () => Wait.run(async () => {
   const files = [...$('many').files]; $('many').value = ''; const free = items().filter((s) => !s.img); let bad = 0, i = 0;
   // 넣는 대로 보드에 바로 보여준다
   for (const f of files) {
     while (i < free.length && free[i].img) i++; // 그사이 직접 채운 칸은 건너뛴다
     if (i >= free.length) break;
-    if (files.length > 3) toast(`사진을 넣고 있어요. ${i + 1} / ${Math.min(files.length, free.length)}`);
+    const all = Math.min(files.length, free.length); Wait.say(i, all);
     if (await put(free[i], f)) { i++; if (!$('board').hidden) drawBoard(); await new Promise((ok) => setTimeout(ok)); } else bad++;
   }
-  hideToast();
   if (!$('board').hidden) drawBoard();
   if (bad) toast(`열 수 없는 파일 ${bad}개는 뺐어요.`); else if (files.length > free.length) toast(`빈칸 ${free.length}개만큼만 넣었어요.`);
-};
+});
 
 // ---------- 칸 채우기 ----------
 let now = null;
@@ -207,8 +206,8 @@ const openFill = (s) => {
 const label = () => { const n = following(); $('nextSlot').textContent = n ? `다음 칸: ${n.name}` : '완료'; };
 $('goal').oninput = () => { hideToast(); now.goal = $('goal').value.trim(); drawCropSoon(); };
 $('fForm').onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); if (!e.isComposing) e.target.blur(); } };
-$('pick').onclick = () => $('one').click();
-$('one').onchange = async () => { const f = $('one').files[0], s = now; $('one').value = ''; if (!f) return; hideToast(); if (!await put(s, f)) return toast('이 파일은 열 수 없어요. 다른 사진이나 영상을 골라주세요.'); if (now === s) { $('zoom').value = 1; drawCrop(); } drawBoard(); };
+$('pick').onclick = () => Wait.pick($('one'));
+$('one').onchange = () => Wait.run(async () => { const f = $('one').files[0], s = now; $('one').value = ''; if (!f) return; hideToast(); if (!await put(s, f)) return toast('이 파일은 열 수 없어요. 다른 사진이나 영상을 골라주세요.'); if (now === s) { $('zoom').value = 1; drawCrop(); } drawBoard(); });
 $('zoom').oninput = () => { now.crop.zoom = Number($('zoom').value); drawCropSoon(); };
 $('size').oninput = () => { now.label.size = Number($('size').value); drawCropSoon(); };
 $('labelReset').onclick = () => { now.label = blank().label; $('size').value = 1; drawCrop(); };
@@ -234,7 +233,7 @@ $('crop').onpointermove = (e) => {
   drawCropSoon();
 };
 $('crop').onpointerup = $('crop').onpointercancel = () => { drag = null; };
-$('crop').onclick = () => { if (!isFull(now)) $('one').click(); };
+$('crop').onclick = () => { if (!isFull(now)) Wait.pick($('one')); };
 $('crop').onkeydown = (e) => {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !movable()) return;
   e.preventDefault(); const l = labelAt(); now.label.x = clamp(l.x + d[0] * 0.05); now.label.y = clamp(l.y + d[1] * 0.05); drawCrop();
