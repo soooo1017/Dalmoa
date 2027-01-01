@@ -222,19 +222,21 @@
     if (m.photo) release(m.photo);
     m.photo = null;
   };
-  const note = (text) => { $(view.name === 'gallery' ? 'galleryNote' : 'monthNote').textContent = text; };
-  const setBusy = (on) => { busy = on; document.body.classList.toggle('busy', on); if (!on) work(); };
+  const note = (text) => { $({ gallery: 'galleryNote', hub: 'count' }[view.name] || 'monthNote').textContent = text; };
+  const setBusy = (on) => { busy = on; document.body.classList.toggle('busy', on); };
   const placedIn = (entry) => state.months.findIndex((m) => m.photo && m.photo.poolId === entry.id);
 
   // 직접 뺀 달은 비워 두려는 뜻이므로, 자동으로 다시 채우지 않는다
   const exclude = (i) => { drop(i); state.months[i].cleared = true; };
 
   // 가져온 사진을 그 달의 대표로 넣는다. 열 수 없으면 false
-  const insert = async (i, entry) => {
+  // auto: 저절로 넣는 중이면, 그사이 직접 고르거나 뺀 달은 건드리지 않는다
+  const insert = async (i, entry, auto) => {
     const owner = state;
     try {
       const p = await readPhoto(entry);
-      if (owner !== state) { release(p); return false; }
+      await Wait.calm();
+      if (owner !== state || (auto && taken(i, entry))) { release(p); return false; }
       drop(i);
       Object.assign(state.months[i], { photo: { ...p, poolId: entry.id }, cleared: false });
       if (p.clip) Trim.start(p.clip);
@@ -248,7 +250,21 @@
   const place = async (i, entry) => {
     if (busy) return false;
     setBusy(true);
-    try { return await Wait.run(() => insert(i, entry)); } finally { setBusy(false); }
+    const from = view;
+    try {
+      const ok = await Wait.run(() => insert(i, entry));
+      if (view !== from) arrived();
+      return ok;
+    } finally { setBusy(false); }
+  };
+  const taken = (i, entry) => Boolean(state.months[i].photo || state.months[i].cleared || placedIn(entry) >= 0);
+  // 다른 화면에 있는 동안 사진이 들어왔을 때, 보고 있는 화면만 새로 그린다
+  const arrived = () => {
+    if (view.name === 'hub') renderHub();
+    else if (view.name === 'gallery') refreshGallery();
+    else if (view.name === 'month') renderMonth();
+    else if (view.name === 'design') renderDesign();
+    else if (view.name === 'words' && !$('wordList').contains(document.activeElement)) renderWords();
   };
   // 비어 있는 달마다 그 달에 찍은 가장 최근 사진을 넣고, 넣은 달 수를 돌려준다. 영상은 3초를 골라야 하므로 넣지 않는다
   const autofill = async () => {
@@ -257,29 +273,41 @@
       const list = m.photo || m.cleared ? [] : Core.takenIn(state.pool, state.year, i).filter((p) => !Clip.isVideo(p.file) && !p.broken && placedIn(p) < 0);
       return list.length ? [[i, list]] : [];
     });
+    const { year } = state;
     let done = 0;
-    setBusy(true);
+    filling = true;
     try {
       for (const [n, [i, list]] of jobs.entries()) {
         Wait.say(n, jobs.length, '개월');
         for (const entry of list) {
-          const ok = await insert(i, entry);
+          if (state.year !== year) return done;
+          if (taken(i, entry)) { if (placedIn(entry) >= 0 && !state.months[i].photo) continue; break; }
+          const ok = await insert(i, entry, true);
           if (owner !== state) return 0;
-          if (ok) { done++; if (view.name === 'gallery') refreshGallery(); break; }
+          if (ok) {
+            done++;
+            if (view.name !== 'month' || view.month === i) arrived();
+            break;
+          }
         }
       }
-    } finally { setBusy(false); }
+    } finally { filling = false; work(); }
     return done;
   };
   const CANNOT_OPEN = '이 브라우저에서 열 수 없는 파일이에요. 사진은 JPG, 영상은 MP4로 바꾸거나 다른 것을 골라 주세요.';
 
   // ---------- 사진 가져오기: 월별과 갤러리가 같은 방식으로 모은다 ----------
-  const load = (files) => Wait.run(() => take([...files]));
-  const take = async (files) => {
-    if (!files.length || busy) return;
-    const owner = state;
-    const at = view;
-    setBusy(true);
+  // at: 고르기를 누른 화면. 기다리는 동안 다른 화면으로 가도 처음 고른 곳에 넣는다
+  let line = Promise.resolve();
+  const load = (files, { at, owner }) => {
+    files = [...files];
+    const mine = line.then(() => take(files, at, owner));
+    line = mine.catch(() => {});
+    return Wait.run(() => mine);
+  };
+  const take = async (files, at, owner) => {
+    if (!files.length || owner !== state) return;
+    const here = () => view.name === at.name && view.month === at.month;
     const keyOf = (f) => `${f.name}|${f.size}|${f.lastModified}`;
     const keys = new Set(state.pool.map((p) => p.key));
     const added = [];
@@ -298,28 +326,29 @@
         entry.date = await readDate(entry.file);
       }
     }));
-    setBusy(false);
+    await Wait.calm();
     if (owner !== state) return;
     state.pool.push(...added);
     // 갤러리에서는 사진을 먼저 늘어놓고, 달마다 넣는 대로 바로 보여준다
-    const inGallery = at.name === 'gallery' && view === at;
-    if (inGallery) show(view);
+    if (view.name === 'gallery') renderGallery();
+    else if (view.name === 'hub') renderHub();
+    else if (view.name === 'month' && !here() && added.some((p) => !p.date || (p.date.year === state.year && p.date.month === view.month))) renderMonth();
     const auto = at.name === 'gallery' ? await autofill() : 0;
     if (owner !== state) return;
-    if (view !== at) { show(view); return; }
     // 월별에서 딱 한 장을 골랐으면 그 달에 넣으려는 뜻이다
-    if (view.name === 'month' && files.length === 1) {
+    if (at.name === 'month' && files.length === 1) {
       const entry = state.pool.find((p) => p.key === keyOf(files[0]));
-      const ok = await place(view.month, entry);
+      const ok = await insert(at.month, entry);
       if (owner !== state) return;
       if (!ok) state.pool = state.pool.filter((p) => p !== entry);
-      if (view !== at) { show(view); return; }
+      if (!here()) { arrived(); if (!ok) note(CANNOT_OPEN); return; }
       renderMonth();
       scrollTo(0, 0);
       if (!ok) note(CANNOT_OPEN);
       return;
     }
-    if (inGallery) refreshGallery(); else show(view);
+    if (!here()) return;
+    if (view.name === 'gallery') refreshGallery(); else renderMonth();
     const other = added.filter((p) => p.date && p.date.year !== state.year).length;
     const elsewhere = view.name === 'month' && added.some((p) => p.date && p.date.year === state.year && p.date.month !== view.month);
     note([
@@ -329,12 +358,13 @@
       other ? `${state.year}년에 찍지 않은 ${other}장은 보이지 않아요.` : '',
     ].filter(Boolean).join(' '));
   };
-  const pick = () => { $('files').value = ''; Wait.pick($('files')); };
+  let picked = null;
+  const pick = () => { picked = { at: view, owner: state }; $('files').value = ''; Wait.pick($('files')); };
   for (const id of ['pick', 'loadMore', 'galleryLoad']) $(id).onclick = pick;
-  $('files').onchange = (e) => load(e.target.files);
+  $('files').onchange = (e) => load(e.target.files, picked || { at: view, owner: state });
   $('removePhoto').onclick = () => { exclude(view.month); renderMonth(); };
   addEventListener('dragover', (e) => e.preventDefault());
-  addEventListener('drop', (e) => { e.preventDefault(); if (['month', 'gallery'].includes(view.name)) load(e.dataTransfer.files); });
+  addEventListener('drop', (e) => { e.preventDefault(); if (['month', 'gallery'].includes(view.name)) load(e.dataTransfer.files, { at: view, owner: state }); });
 
   // ---------- 가져온 사진을 작은 그림으로 보여주기 ----------
   const makeThumb = async (entry) => {
@@ -351,11 +381,13 @@
   let tiles = [];
   let queue = [];
   let working = false;
+  let filling = false; // 달마다 저절로 넣는 중
+  const hold = () => filling && view.name === 'gallery';
   // 큰 사진을 한꺼번에 펼치지 않도록, 화면에 보이는 것부터 한 장씩 만든다
   const work = async () => {
-    if (working || busy) return; // 달을 채우는 동안에는 기다린다. 그때 만든 작은 그림을 같이 쓴다
+    if (working || hold()) return; // 달을 채우는 동안에는 기다린다. 그때 만든 작은 그림을 같이 쓴다
     working = true;
-    while (queue.length && !busy) {
+    while (queue.length && !hold()) {
       const t = queue.shift();
       if (!t.entry.thumb && !t.entry.broken) await makeThumb(t.entry);
       t.update();

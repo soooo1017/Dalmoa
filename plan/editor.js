@@ -160,14 +160,15 @@
   $('tName').oninput = () => { const v = $('tName').value.trim(); if (!form.editing || v) form.s.name = v; [...$('tNames').children].forEach((b) => b.setAttribute('aria-pressed', b.textContent === v)); draw(); };
   $('tGoal').oninput = () => { form.s.goal = $('tGoal').value.trim(); draw(); };
   $('tZoom').oninput = () => { form.s.crop.zoom = Number($('tZoom').value); drawShot(); };
-  $('tPick').onclick = () => Wait.pick($('fOne'));
-  const take = async (s, file) => { const media = await load(file, 1200); Object.assign(s, media, { crop: blank().crop }); if (s.clip) Trim.start(s.clip); };
+  let target = null; // 고르기를 누른 주제. 기다리는 동안 창을 닫아도 그 주제에 넣는다
+  $('tPick').onclick = () => { target = form; Wait.pick($('fOne')); };
+  const take = async (s, file) => { const media = await load(file, 1200); await Wait.calm(); Object.assign(s, media, { crop: blank().crop }); if (s.clip) Trim.start(s.clip); };
   $('fOne').onchange = () => Wait.run(async () => {
-    const file = $('fOne').files[0], f = form; $('fOne').value = ''; if (!file || !f) return;
+    const file = $('fOne').files[0], f = target || form; $('fOne').value = ''; if (!file || !f) return;
     try { await take(f.s, file); } catch { if (form === f) $('tPick').textContent = '열 수 없는 파일이에요. 다시 골라주세요'; return; }
     // 사진이 없던 주제에 사진을 넣으면 쪽지 아래에 놓는다
-    if (f.editing && !f.p) { const n = list().find((i) => i.s === f.s); if (n) { f.p = photoFor(f.s, shapeOf(f.s.img)); Object.assign(f.p, { x: limit(n.x + 40, 0, W), y: limit(n.y - 150, 0, H) }); list().splice(list().indexOf(n), 0, f.p); } }
-    if (form !== f) { if (f.editing) commit(); return; }
+    if (!f.p && !(form === f && !f.editing)) { const n = list().find((i) => i.s === f.s); if (n) { f.p = photoFor(f.s, shapeOf(f.s.img)); Object.assign(f.p, { x: limit(n.x + 40, 0, W), y: limit(n.y - 150, 0, H) }); list().splice(list().indexOf(n), 0, f.p); } }
+    if (form !== f) { if (!$('free').hidden) commit(); return; }
     if (!f.editing) f.ratio = shapeOf(f.s.img);
     $('tZoom').value = 1; drawRatios(); drawShot(); trimmer.mount(f.s, (box) => $('tTrim').append(box));
   });
@@ -188,13 +189,16 @@
   };
   $('topicDlg').onclose = () => { form = null; trimmer.mount(null); commit(); };
   $('fMany').onchange = () => Wait.run(async () => {
-    const files = [...$('fMany').files]; $('fMany').value = ''; let bad = 0; if (!files.length) return;
+    const files = [...$('fMany').files]; $('fMany').value = ''; let bad = 0, mine = null; if (!files.length) return;
+    let idle = true; addEventListener('pointerdown', () => { idle = false; }, { once: true, capture: true });
     for (const [n, file] of files.entries()) {
       Wait.say(n, files.length);
       const s = { name: '', ...blank() }; try { await take(s, file); } catch { bad++; continue; }
-      add(photoFor(s, shapeOf(s.img))); draw(); await new Promise((ok) => setTimeout(ok));
+      const keep = sel; add(photoFor(s, shapeOf(s.img))); mine = sel; sel = keep; // 넣는 동안에는 고른 것과 아래 단추를 바꾸지 않는다
+      if (!$('free').hidden) sync(); await new Promise((ok) => setTimeout(ok));
     }
-    if ($('free').hidden) return; commit(); if (bad) toast(`열 수 없는 파일 ${bad}개는 뺐어요.`); else told();
+    if ($('free').hidden) return; if (idle && files.length === 1 && mine) select(mine); // 여러 장이면 아래 단추가 갑자기 바뀌지 않게 고르지 않는다
+    commit(); if (bad) toast(`열 수 없는 파일 ${bad}개는 뺐어요.`); else told();
   });
 
   // 글. 디자인마다 지금 쓴 글로 미리 보여준다

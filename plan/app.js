@@ -150,29 +150,32 @@ const load = async (file, max = 1800) => {
     const img = shrink(raw, max); return { img, thumb: thumbOf(img), url: null, clip: null }; // 작은 그림은 줄인 것으로 만든다. 원본은 한 번만 연다
   } finally { URL.revokeObjectURL(url); }
 };
-const put = async (s, file) => {
-  try {
-    const next = await load(file), { clip, url } = s;
+const put = async (s, file) => { try { const next = await load(file); await Wait.calm(); fit(s, next); return true; } catch { return false; } };
+const fit = (s, next) => {
+    const { clip, url } = s;
     Object.assign(s, next, { crop: blank().crop });
-    if (now === s) showTrim();
+    if (now === s) { showTrim(); $('zoom').value = 1; drawCrop(); }
     if (clip && !(state.free && state.free.items.some((i) => i.s && i.s.clip && i.s.clip.url === clip.url))) { Trim.release(clip); URL.revokeObjectURL(url); }
     if (s.clip) Trim.start(s.clip);
-    return true;
-  } catch { return false; }
 };
 $('skip').onclick = () => go('finish');
 $('bulk').onclick = () => Wait.pick($('many'));
 $('many').onchange = () => Wait.run(async () => {
-  const files = [...$('many').files]; $('many').value = ''; const free = items().filter((s) => !s.img); let bad = 0, i = 0;
+  const files = [...$('many').files]; $('many').value = ''; let bad = 0, i = 0;
+  // 지금 비어 있는 칸. 직접 채우고 있는 칸은 마지막에 쓴다
+  const empty = () => { const list = items().filter((s) => !s.img); return list.find((s) => s !== now) || list[0]; }, room = items().filter((s) => !s.img).length, all = Math.min(files.length, room);
   // 넣는 대로 보드에 바로 보여준다
   for (const f of files) {
-    while (i < free.length && free[i].img) i++; // 그사이 직접 채운 칸은 건너뛴다
-    if (i >= free.length) break;
-    const all = Math.min(files.length, free.length); Wait.say(i, all);
-    if (await put(free[i], f)) { i++; if (!$('board').hidden) drawBoard(); await new Promise((ok) => setTimeout(ok)); } else bad++;
+    if (!empty()) break;
+    Wait.say(Math.min(i, all - 1), all);
+    try {
+      const next = await load(f); await Wait.calm(); const s = empty(); // 읽는 동안 직접 채운 칸은 건너뛴다
+      if (!s) { if (next.clip) { Trim.release(next.clip); URL.revokeObjectURL(next.url); } break; }
+      fit(s, next); i++; if (!$('board').hidden) drawBoard(); await new Promise((ok) => setTimeout(ok));
+    } catch { bad++; }
   }
   if (!$('board').hidden) drawBoard();
-  if (bad) toast(`열 수 없는 파일 ${bad}개는 뺐어요.`); else if (files.length > free.length) toast(`빈칸 ${free.length}개만큼만 넣었어요.`);
+  if (bad) toast(`열 수 없는 파일 ${bad}개는 뺐어요.`); else if (files.length > room) toast(`빈칸 ${room}개만큼만 넣었어요.`);
 });
 
 // ---------- 칸 채우기 ----------
@@ -206,8 +209,10 @@ const openFill = (s) => {
 const label = () => { const n = following(); $('nextSlot').textContent = n ? `다음 칸: ${n.name}` : '완료'; };
 $('goal').oninput = () => { hideToast(); now.goal = $('goal').value.trim(); drawCropSoon(); };
 $('fForm').onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); if (!e.isComposing) e.target.blur(); } };
-$('pick').onclick = () => Wait.pick($('one'));
-$('one').onchange = () => Wait.run(async () => { const f = $('one').files[0], s = now; $('one').value = ''; if (!f) return; hideToast(); if (!await put(s, f)) return toast('이 파일은 열 수 없어요. 다른 사진이나 영상을 골라주세요.'); if (now === s) { $('zoom').value = 1; drawCrop(); } drawBoard(); });
+let target = null; // 고르기를 누른 칸. 기다리는 동안 다른 칸을 열어도 처음 칸에 넣는다
+const pickOne = () => { target = now; Wait.pick($('one')); };
+$('pick').onclick = pickOne;
+$('one').onchange = () => Wait.run(async () => { const f = $('one').files[0], s = target || now; $('one').value = ''; if (!f || !s) return; hideToast(); if (!await put(s, f)) return toast('이 파일은 열 수 없어요. 다른 사진이나 영상을 골라주세요.'); if (!$('board').hidden) drawBoard(); });
 $('zoom').oninput = () => { now.crop.zoom = Number($('zoom').value); drawCropSoon(); };
 $('size').oninput = () => { now.label.size = Number($('size').value); drawCropSoon(); };
 $('labelReset').onclick = () => { now.label = blank().label; $('size').value = 1; drawCrop(); };
@@ -233,7 +238,7 @@ $('crop').onpointermove = (e) => {
   drawCropSoon();
 };
 $('crop').onpointerup = $('crop').onpointercancel = () => { drag = null; };
-$('crop').onclick = () => { if (!isFull(now)) Wait.pick($('one')); };
+$('crop').onclick = () => { if (!isFull(now)) pickOne(); };
 $('crop').onkeydown = (e) => {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !movable()) return;
   e.preventDefault(); const l = labelAt(); now.label.x = clamp(l.x + d[0] * 0.05); now.label.y = clamp(l.y + d[1] * 0.05); drawCrop();
