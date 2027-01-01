@@ -12,8 +12,10 @@
   const read = async (file) => {
     const { blob, duration } = await Clip.still(file, 0);
     const url = URL.createObjectURL(blob);
-    return { url, img: await loadImage(url), clip: { file, url: URL.createObjectURL(file), start: 0, duration, frames: null, film: [] } };
+    return { url, blob, img: await loadImage(url), clip: { file, url: URL.createObjectURL(file), start: 0, duration, frames: null, film: [] } };
   };
+  // 보관해 둔 영상을 되살린다
+  const revive = (file, start, duration) => ({ file, url: URL.createObjectURL(file), start, duration, frames: null, film: [] });
   // 영상은 하나씩 차례로 푼다. 그동안 다른 칸을 계속 고를 수 있다
   // 구간 고르는 띠(films)는 보고 있는 영상만 만들고, 3초를 푸는 일(cuts)보다 먼저 한다
   const films = [], cuts = [];
@@ -165,17 +167,17 @@
       onStart(p);
       playRange();
       try {
-        const url = URL.createObjectURL((await Clip.still(clip.file, clip.start)).blob);
+        const { blob } = await Clip.still(clip.file, clip.start), url = URL.createObjectURL(blob);
         const img = await loadImage(url);
         if (clip.turn !== turn || p.clip !== clip) { URL.revokeObjectURL(url); return; }
         if (owner === p) vid.poster = url;
         const old = p.url;
-        Object.assign(p, { url, img });
+        Object.assign(p, { url, blob, img });
         onImage(p, old);
         URL.revokeObjectURL(old);
       } catch (e) { /* 대표 장면만 그대로 두고, 움직이는 부분은 새로 고른 3초를 쓴다 */ }
     };
     return { box, mount, now: () => owner };
   };
-  window.Trim = { isLong, read, start, release, make, trimmer };
+  window.Trim = { isLong, read, revive, start, release, make, trimmer };
 })();

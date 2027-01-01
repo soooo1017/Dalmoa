@@ -86,6 +86,7 @@ const Free = (() => {
   };
 
   let uid = 1;
+  const adopt = (list) => { uid = Math.max(uid, ...list.map((i) => i.id + 1)); }; // 보관해 둔 것과 번호가 겹치지 않게 한다
   const make = (t, o) => ({ id: uid++, t, x: W / 2, y: H / 2, k: 1, r: 0, ...o });
   // 다른 모양에서 채운 것(cells: Board가 그린 칸)을 스크랩북 자리 그대로 가져온다
   const seed = (b, cells, isFull) => {
@@ -124,5 +125,5 @@ const Free = (() => {
       }
     }
   };
-  return { LOOKS, size, item, paint, film, make, seed, tidy };
+  return { LOOKS, size, item, paint, film, make, adopt, seed, tidy };
 })();

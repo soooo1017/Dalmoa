@@ -15,6 +15,8 @@
   // back: 고친 뒤 돌아갈 화면. 한 해 문구는 프레임 고르기에서도 고친다
   let view = { name: 'start', month: 0, back: 'hub' };
   let cells = [];
+  const before = history.state; // 새로 고치기 전에 보던 화면
+  let ready = null; // 보관해 둔 것을 다 되살렸는지
   let saved = false;
   let kept = false; // 만들어 둔 결과를 그대로 쓸 수 있는지
   let busy = false;
@@ -70,7 +72,7 @@
   };
 
   // ---------- 시작 ----------
-  $('start').querySelector('button').onclick = () => go('hub');
+  $('start').querySelector('button').onclick = async () => { await ready; go('hub'); };
 
   // ---------- 전체 / 월별 ----------
   const renderHub = () => {
@@ -182,20 +184,21 @@
     ctx.drawImage(source, 0, 0, c.width, c.height);
     return c;
   };
-  const toUrl = async (c, quality) => {
+  const toFile = async (c, quality) => {
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', quality));
     if (!blob) throw new Error('blob');
-    return URL.createObjectURL(blob);
+    return blob;
   };
+  const setThumb = (entry, blob) => { entry.small = blob; entry.thumb = URL.createObjectURL(blob); }; // small: 보관할 때 쓰는 파일
   const thumbFrom = async (source, w, h) => {
     const c = shrinkTo(source, w, h, Math.min(1, 260 / Math.min(w, h)));
-    try { return await toUrl(c, 0.8); } finally { c.width = c.height = 0; }
+    try { return await toFile(c, 0.8); } finally { c.width = c.height = 0; }
   };
   const FULL = () => ({ x: 0.5, y: 0.5, zoom: 1 });
   // 영상은 시작 장면을 사진처럼 쓰고, 움직이는 3초는 clip에 따로 둔다
   const readVideo = async ({ file, date }) => {
-    const { url, img, clip } = await Trim.read(file);
-    return { url, img, w: img.naturalWidth, h: img.naturalHeight, date, crop: FULL(), clip };
+    const { url, blob, img, clip } = await Trim.read(file);
+    return { url, blob, img, w: img.naturalWidth, h: img.naturalHeight, date, crop: FULL(), clip };
   };
   const release = (p) => {
     if (trimmer.now() === p) mountTrim(null); // 지우기 전에 화면에서 먼저 뗀다
@@ -210,9 +213,10 @@
       const raw = await loadImage(src);
       const k = Math.min(1, MAX_SIDE / Math.max(raw.naturalWidth, raw.naturalHeight));
       const c = shrinkTo(raw, raw.naturalWidth, raw.naturalHeight, k);
-      const [url, thumb] = await Promise.all([toUrl(c, 0.92), entry.thumb || thumbFrom(c, c.width, c.height)]);
-      entry.thumb = thumb;
-      const p = { url, img: await loadImage(url), w: c.width, h: c.height, date, crop: FULL() };
+      const [blob, small] = await Promise.all([toFile(c, 0.92), entry.thumb ? null : thumbFrom(c, c.width, c.height)]);
+      if (small) setThumb(entry, small);
+      const url = URL.createObjectURL(blob);
+      const p = { url, blob, img: await loadImage(url), w: c.width, h: c.height, date, crop: FULL() };
       c.width = c.height = 0;
       return p;
     } finally { URL.revokeObjectURL(src); }
@@ -369,13 +373,13 @@
   // ---------- 가져온 사진을 작은 그림으로 보여주기 ----------
   const makeThumb = async (entry) => {
     if (Clip.isVideo(entry.file)) {
-      try { entry.thumb = URL.createObjectURL((await Clip.still(entry.file, 0, 260)).blob); } catch (e) { entry.broken = true; }
+      try { setThumb(entry, (await Clip.still(entry.file, 0, 260)).blob); } catch (e) { entry.broken = true; }
       return;
     }
     const src = URL.createObjectURL(entry.file);
     try {
       const raw = await loadImage(src);
-      entry.thumb = await thumbFrom(raw, raw.naturalWidth, raw.naturalHeight);
+      setThumb(entry, await thumbFrom(raw, raw.naturalWidth, raw.naturalHeight));
     } catch (e) { entry.broken = true; } finally { URL.revokeObjectURL(src); }
   };
   let tiles = [];
@@ -786,12 +790,60 @@
     state.months.forEach((_, i) => drop(i));
     state.pool.forEach((p) => p.thumb && URL.revokeObjectURL(p.thumb));
     state = newState(); saved = false; cells = [];
+    keep.clear(); nameStart();
     back('start');
   };
-  // 아무것도 보관하지 않으므로, 저장 전에 닫으려 하면 한 번 묻는다
+
+  // ---------- 만들던 것을 이 기기에 보관하기 ----------
+  const SETTINGS = ['year', 'keyword', 'phrase', 'style', 'ratio', 'plans', 'type', 'color', 'show'];
+  const touched = () => Boolean(filled().length || state.pool.length || state.keyword || state.phrase || state.months.some((m) => m.keyword));
+  const keep = Keep('recap', (ref) => (!touched() ? null : {
+    ...Object.fromEntries(SETTINGS.map((k) => [k, state[k]])),
+    pool: state.pool.map((p) => ({ id: p.id, key: p.key, date: p.date, broken: p.broken, file: ref(p.file), small: ref(p.small) })),
+    months: state.months.map(({ keyword, cleared, photo: p }) => ({
+      keyword, cleared,
+      photo: p && { poolId: p.poolId, w: p.w, h: p.h, date: p.date, crop: p.crop, blob: ref(p.blob), clip: p.clip && { start: p.clip.start, duration: p.clip.duration } },
+    })),
+  }), () => { if (['hub', 'month', 'gallery'].includes(view.name)) note('기기에 남은 공간이 적어서, 나갔다 오면 일부 사진이 없을 수 있어요.'); });
+  const revive = async ({ doc, file, know }) => {
+    const s = newState();
+    SETTINGS.forEach((k) => { s[k] = doc[k]; });
+    s.pool = doc.pool.flatMap(({ file: id, small: smallId, ...p }) => {
+      const f = file(id), small = file(smallId);
+      if (!f) return [];
+      const entry = { ...p, file: know(f, id), thumb: null };
+      if (small) setThumb(entry, know(small, smallId));
+      return [entry];
+    });
+    await Promise.all(doc.months.map(async ({ keyword, cleared, photo }, i) => {
+      Object.assign(s.months[i], { keyword, cleared });
+      const entry = photo && s.pool.find((p) => p.id === photo.poolId), blob = entry && file(photo.blob);
+      if (!blob) return;
+      try {
+        const url = URL.createObjectURL(blob), { start, duration } = photo.clip || {};
+        s.months[i].photo = { ...photo, url, blob: know(blob, photo.blob), img: await loadImage(url), clip: photo.clip ? Trim.revive(entry.file, start, duration) : undefined };
+      } catch (e) { /* 읽을 수 없으면 비워 둔다 */ }
+    }));
+    state = s;
+    s.months.forEach((m) => { if (m.photo && m.photo.clip) Trim.start(m.photo.clip); });
+  };
+  const nameStart = () => {
+    $('start').querySelector('button').textContent = Keep.has('recap') ? '이어서 정산하기' : '정산하기';
+    $('start').querySelector('a').textContent = Keep.has('plan') ? '이어서 예산 짜기' : '예산 짜기';
+  };
+  addEventListener('pageshow', nameStart);
+  const inside = before && VIEWS.includes(before.name) && before.name !== 'start';
+  if (inside && Keep.has('recap')) document.body.style.visibility = 'hidden'; // 첫 화면이 잠깐 비치지 않게 한다
+  ready = keep.load().then((k) => k && revive(k)).catch(() => {}).then(() => {
+    keep.start();
+    document.body.style.visibility = '';
+    // 새로 고쳤거나 휴대폰이 화면을 닫았다 다시 연 것이면, 보던 화면으로 돌아간다
+    if (inside && touched()) go({ done: 'design', saved: 'design', words: 'design' }[before.name] || before.name, { month: before.month || 0, back: before.back || 'hub' });
+  });
+
+  // 아직 다 보관하지 못했을 때만, 닫으려 하면 한 번 묻는다
   addEventListener('beforeunload', (e) => {
-    const touched = filled().length || state.pool.length || state.keyword || state.phrase;
-    if (touched && !saved) { e.preventDefault(); e.returnValue = ''; }
+    if (touched() && !saved && keep.dirty()) { e.preventDefault(); e.returnValue = ''; }
   });
   Type.load('pretendard').catch(() => {}).then(() => { if (['hub', 'design'].includes(view.name)) show(view); });
   show(view);

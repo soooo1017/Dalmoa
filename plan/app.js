@@ -297,9 +297,47 @@ $('save').onclick = () => save(result);
 $('stillSave').onclick = () => save(still);
 $('reset').onclick = () => trail.open($('resetDlg'));
 $('resetNo').onclick = () => $('resetDlg').close();
-$('resetYes').onclick = () => { state.slots = {}; state.chosen = []; state.free = null; location.href = '../index.html'; };
-// 아무것도 보관하지 않으므로, 저장 전에 닫으려 하면 한 번 묻는다
-addEventListener('beforeunload', (e) => { if (!saved && (Object.values(state.slots).some(isFull) || (state.free && state.free.items.length))) { e.preventDefault(); e.returnValue = ''; } });
+$('resetYes').onclick = async () => { state.slots = {}; state.chosen = []; state.free = null; await Promise.race([keep.clear(true), new Promise((ok) => setTimeout(ok, 1500))]); location.href = '../index.html'; };
+
+// ---------- 만들던 것을 이 기기에 보관하기 ----------
+const SETTINGS = ['words', 'type', 'style', 'color', 'chosen', 'own', 'freeOn'];
+const touched = () => Boolean(state.chosen.length || (state.free && state.free.items.length));
+// 한 주제의 사진과 쪽지는 같은 것을 함께 쓰므로, 담는 것(media)은 한 번만 적고 번호로 가리킨다
+const keep = Keep('plan', (ref) => {
+  if (!touched()) return null;
+  const media = [], at = new Map(), put = (s) => {
+    if (!at.has(s)) { at.set(s, media.length); media.push({ name: s.name, goal: s.goal, crop: s.crop, label: s.label, img: ref(s.img), clip: s.clip && { start: s.clip.start, duration: s.clip.duration, file: ref(s.clip.file) } }); }
+    return at.get(s);
+  };
+  const slots = Object.values(state.slots).filter((s) => state.chosen.includes(s.name) || isFull(s)).map(put);
+  return { ...Object.fromEntries(SETTINGS.map((k) => [k, state[k]])), slots, free: state.free && state.free.items.map(({ s, ...i }) => ({ ...i, s: s && put(s) })), media };
+}, () => toast('기기에 남은 공간이 적어서, 나갔다 오면 일부 사진이 없을 수 있어요.'));
+const revive = async ({ doc, file, know }) => {
+  const media = await Promise.all(doc.media.map(async ({ img: id, clip, ...own }) => {
+    const s = { ...blank(), ...own }, blob = file(id); if (!blob) return s;
+    const url = URL.createObjectURL(blob), movie = clip && file(clip.file);
+    try {
+      const raw = new Image(); await new Promise((ok, no) => { raw.onload = ok; raw.onerror = no; raw.src = url; });
+      s.img = know(movie ? raw : shrink(raw, 1e5), id); s.thumb = thumbOf(s.img);
+      if (movie) { s.url = url; s.clip = Trim.revive(know(movie, clip.file), clip.start, clip.duration); } else URL.revokeObjectURL(url);
+    } catch { /* 읽을 수 없으면 비워 둔다 */ }
+    return s;
+  }));
+  SETTINGS.forEach((k) => { state[k] = doc[k]; });
+  state.slots = Object.fromEntries(doc.slots.map((n) => [media[n].name, media[n]]));
+  // 사진을 읽지 못한 자리는 빼고 되살린다
+  state.free = doc.free && { items: doc.free.map(({ s, ...i }) => (s == null ? i : { ...i, s: media[s] })).filter((i) => i.t !== 'photo' || i.s.img) };
+  if (state.free) Free.adopt(state.free.items);
+  media.forEach((s) => { if (s.clip) Trim.start(s.clip); });
+  setStyle(state.style); drawColors();
+};
+if (Keep.has('plan')) document.body.style.visibility = 'hidden'; // 첫 화면이 잠깐 비치지 않게 한다
+keep.load().then((k) => k && revive(k)).catch(() => {}).then(() => {
+  keep.start(); document.body.style.visibility = '';
+  if (touched()) go(state.freeOn && state.free ? 'free' : state.chosen.length >= MIN ? 'board' : 'areas'); // 만들던 화면에서 이어 간다
+});
+// 아직 다 보관하지 못했을 때만, 닫으려 하면 한 번 묻는다
+addEventListener('beforeunload', (e) => { if (!saved && touched() && keep.dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 const fonts = Promise.all(['pretendard', 'pen'].map(Type.load)).catch(() => {});
 fonts.then(() => { if (!$('board').hidden) paint(); });
